@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aniimo — Item Connection Tree Builder</title>
+  <style>
+    :root {
+      --bg: #faf7f2;
+      --surface: #fffdfa;
+      --surface-soft: #f4efe6;
+      --border: #e6dfd3;
+      --text: #334155;
+      --muted: #7c8594;
+      --accent: #6c8ebf;
+      --accent-soft: #edf3fa;
+      --line: #94a3b8;
+      --cross: #e07a7a;
+      --radius: 12px;
+      --shadow: 0 3px 10px rgba(87, 75, 62, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      z-index: 10;
+    }
+    .title-group h1 { margin: 0; font-size: 16px; font-weight: 700; color: #2d3748; }
+    .title-group p { margin: 2px 0 0; font-size: 11.5px; color: var(--muted); }
+    .toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { background: var(--surface-soft); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    button.primary:hover { background: #5a7dad; }
+    button.active { background: var(--accent-soft); border-color: var(--accent); color: #466694; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .plus-btn {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 8px;
+      border: none;
+      background: #68b08a;
+      color: #ffffff;
+      font-size: 19px;
+      line-height: 1;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .plus-btn:hover { background: #579d78; }
+
+    .segmented {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .segmented button { border: none; border-radius: 0; border-right: 1px solid var(--border); }
+    .segmented button:last-child { border-right: none; }
+
+    main { flex: 1; display: flex; min-height: 0; position: relative; }
+
+    /* Left sidebar list */
+    aside {
+      width: 300px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      transition: width 0.2s ease, opacity 0.2s ease;
+    }
+    aside.collapsed {
+      width: 0;
+      border-right: none;
+      overflow: hidden;
+      opacity: 0;
+    }
+    .sidebar-header {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sidebar-header h2 {
+      margin: 0;
+      font-size: 12.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .event-tracker-bar {
+      padding: 7px 14px;
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      color: #5c6675;
+      line-height: 1.35;
+    }
+    .filter-pills {
+      display: flex;
+      gap: 4px;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      background: #fffdfa;
+    }
+    .pill {
+      padding: 3px 8px;
+      font-size: 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+    }
+    .pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #466694;
+      font-weight: 600;
+    }
+    .item-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .list-item {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .list-item:hover { background: var(--surface-soft); }
+    .list-item.selected { background: var(--accent-soft); border-color: #cbdcf0; }
+    .color-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      border: 1px solid rgba(51, 65, 85, 0.16);
+    }
+    .list-item-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .list-item-title { font-size: 13px; font-weight: 600; color: var(--text); }
+    .list-item-meta { font-size: 11px; color: var(--muted); }
+    .list-item.ended .list-item-title { text-decoration: line-through; color: #8c96a6; }
+    .empty-sidebar {
+      padding: 18px 12px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .sidebar-footer {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+    }
+    .sidebar-footer button { flex: 1; }
+    .danger { color: #b85d5d; border-color: #edd0d0; background: #fff9f9; }
+    .danger:hover { background: #fbeeee; }
+
+    /* Canvas workspace */
+    .workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      position: relative;
+    }
+    .canvas-bar {
+      padding: 7px 14px;
+      background: rgba(255, 253, 250, 0.92);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: var(--muted);
+      z-index: 5;
+    }
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .legend-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      display: inline-block;
+      border: 1px solid rgba(51, 65, 85, 0.18);
+    }
+    .legend-ring {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      border: 2px solid var(--cross);
+      background: #fffdfa;
+      display: inline-block;
+    }
+    .legend-stripe {
+      width: 12px;
+      height: 11px;
+      border-radius: 3px;
+      border: 1px solid #cbd2dc;
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(148, 156, 168, 0.35),
+        rgba(148, 156, 168, 0.35) 3px,
+        #fffdfa 3px,
+        #fffdfa 6px
+      );
+      display: inline-block;
+    }
+    .zoom-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .zoom-label {
+      min-width: 42px;
+      text-align: center;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .canvas-wrap {
+      flex: 1;
+      overflow: auto;
+      padding: 44px;
+      position: relative;
+      cursor: grab;
+      background-color: var(--bg);
+      background-image: radial-gradient(rgba(155, 144, 128, 0.24) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+    .canvas-wrap.panning { cursor: grabbing; user-select: none; }
+
+    .zoom-layer {
+      transform-origin: top left;
+      display: inline-block;
+      min-width: 100%;
+      min-height: 100%;
+    }
+    .stage {
+      position: relative;
+      display: inline-block;
+      min-width: 100%;
+      min-height: 100%;
+    }
+    .empty-canvas {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: calc(100vh - 210px);
+      text-align: center;
+      color: var(--muted);
+      gap: 10px;
+    }
+    .empty-canvas h3 { margin: 0; font-size: 16px; color: var(--text); }
+    .empty-canvas p { margin: 0; font-size: 13px; max-width: 360px; }
+
+    /* Wires sit ABOVE cards so they never go under cards */
+    svg.wires {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: visible;
+      z-index: 3;
+    }
+    .columns {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      gap: 112px;
+      align-items: flex-start;
+    }
+    .columns.layout-td {
+      flex-direction: column;
+      gap: 96px;
+      align-items: center;
+    }
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .columns.layout-td .col {
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 26px;
+    }
+
+    /* Warm-white card with soft tinted header strip */
+    .node-card {
+      position: relative;
+      z-index: 1;
+      background: var(--surface);
+      border: 1px solid var(--card-border, var(--border));
+      border-left: 5px solid var(--card-color, var(--accent));
+      border-radius: var(--radius);
+      width: 240px;
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      cursor: pointer;
+      overflow: hidden;
+      transition: box-shadow 0.14s, border-color 0.14s, opacity 0.14s, transform 0.14s;
+      text-align: left;
+    }
+    .node-card:hover {
+      box-shadow: 0 7px 18px rgba(87, 75, 62, 0.11);
+      transform: translateY(-1px);
+    }
+    .node-card.selected {
+      border-color: var(--card-color, var(--accent));
+      box-shadow: 0 0 0 3px rgba(108, 142, 191, 0.25);
+    }
+    .node-card.dimmed {
+      opacity: 0.34;
+    }
+    .node-card.focus-link {
+      box-shadow: 0 0 0 2px var(--card-color, var(--accent));
+    }
+
+    .card-strip {
+      height: 7px;
+      background: var(--card-strip, rgba(108, 142, 191, 0.25));
+      border-bottom: 1px solid var(--card-border, var(--border));
+    }
+    .card-body {
+      padding: 9px 12px 11px;
+    }
+
+    /* Soft grey-ish diagonal lines through ended event cards */
+    .node-card.event-ended::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(148, 156, 168, 0.22),
+        rgba(148, 156, 168, 0.22) 6px,
+        rgba(250, 247, 242, 0.35) 6px,
+        rgba(250, 247, 242, 0.35) 12px
+      );
+    }
+    .node-card.event-ended {
+      opacity: 0.84;
+      border-color: #cbd2dc;
+      border-left-color: #9aa3b2;
+    }
+
+    .node-title { font-size: 14px; font-weight: 700; margin: 0 0 4px; line-height: 1.25; color: #2d3748; }
+    .node-source {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.35;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .badges { margin-top: 7px; display: flex; flex-wrap: wrap; gap: 4px; }
+    .badge {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--badge-bg, #edf3fa);
+      color: var(--badge-text, #334155);
+    }
+    .badge.event { background: #fdf1dc; color: #9a6b2f; }
+    .badge.event-ended { background: #e8ecf1; color: #647082; }
+
+    /* Popup Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(51, 65, 85, 0.34);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 44px rgba(51, 65, 85, 0.18);
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-header h3 { margin: 0; font-size: 16px; color: #2d3748; }
+    .modal-body {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #4a5568;
+    }
+    .checkbox-label {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .checkbox-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+    input[type="text"], input[type="number"], input[type="date"], select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+      background: #fffdfa;
+      color: var(--text);
+    }
+    input:disabled {
+      background: var(--surface-soft);
+      color: #a0aab8;
+      cursor: not-allowed;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .choice-bar, .event-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .choice-bar-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      background: var(--bg);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-group">
+      <h1>Aniimo — Item Connection Tree Builder</h1>
+      <p>RV House Feuille 1 Style • Soft pastel palette, focus wires &amp; auto event tracking</p>
+    </div>
+    <div class="toolbar">
+      <button id="btnSidebar" class="active" onclick="toggleSidebar()">Sidebar</button>
+      <div class="segmented" role="group" aria-label="Layout direction">
+        <button id="btnLR" class="active" onclick="setLayout('lr')">Left → Right</button>
+        <button id="btnTD" onclick="setLayout('td')">Top → Down</button>
+      </div>
+      <button id="btnUndo" onclick="undo()" disabled title="Undo (Ctrl+Z)">Undo</button>
+      <button onclick="exportJSON()">Export JSON</button>
+      <button onclick="exportSVG()">Export SVG</button>
+      <button onclick="exportPNG()">Export PNG</button>
+      <button onclick="document.getElementById('importFile').click()">Import JSON</button>
+      <input type="file" id="importFile" accept=".json" hidden onchange="importJSON(event)" />
+      <button onclick="clearAll()">Clear Page</button>
+      <button onclick="loadSample()">Load Sample</button>
+    </div>
+  </header>
+
+  <main>
+    <aside id="sidebar">
+      <div class="sidebar-header">
+        <h2>Items</h2>
+        <button class="plus-btn" title="Add new item" aria-label="Add new item" onclick="openModal('add')">+</button>
+      </div>
+      <div id="eventTrackerBar" class="event-tracker-bar"></div>
+      <div class="filter-pills">
+        <button class="pill active" data-filter="all" onclick="setFilter('all')">All</button>
+        <button class="pill" data-filter="active_event" onclick="setFilter('active_event')">Active Events</button>
+        <button class="pill" data-filter="ended" onclick="setFilter('ended')">Ended</button>
+        <button class="pill" data-filter="merged" onclick="setFilter('merged')">Merged</button>
+      </div>
+      <div id="itemList" class="item-list"></div>
+      <div class="sidebar-footer">
+        <button id="btnEdit" onclick="openModal('edit')">Edit Selected</button>
+        <button class="danger" id="btnDelete" onclick="deleteSelected()">Delete</button>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <div class="canvas-bar">
+        <div class="legend">
+          <span class="legend-item"><span class="legend-swatch" style="background:#68b08a;"></span>Root tree</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#a98fd1;"></span>Merged color</span>
+          <span class="legend-item"><span class="legend-ring"></span>Crossing lines</span>
+          <span class="legend-item"><span class="legend-stripe"></span>Event ended</span>
+        </div>
+        <div class="zoom-controls">
+          <button onclick="adjustZoom(-0.1)">−</button>
+          <span id="zoomLabel" class="zoom-label">100%</span>
+          <button onclick="adjustZoom(0.1)">+</button>
+          <button onclick="fitToView()">Fit</button>
+        </div>
+      </div>
+
+      <div id="canvasWrap" class="canvas-wrap">
+        <div id="zoomLayer" class="zoom-layer">
+          <div id="stage" class="stage">
+            <svg id="wires" class="wires"></svg>
+            <div id="columns" class="columns"></div>
+            <div id="emptyCanvas" class="empty-canvas" style="display:none;">
+              <h3>Blank Page</h3>
+              <p>Click the green <strong>+</strong> button on the left to add your first item, or click <strong>Load Sample</strong> to test.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Popup Window -->
+  <div id="modalBackdrop" class="modal-backdrop" onclick="backdropClick(event)">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h3 id="modalTitle">Add Item</h3>
+        <button onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <label>
+          Item Name
+          <input id="mTitle" type="text" placeholder="e.g. Gingerbread Man Stocking" />
+        </label>
+
+        <label>
+          Product Type
+          <select id="mRole" onchange="enforceRoleRules()">
+            <option value="start">Start product (e.g. Seeds — no inputs)</option>
+            <option value="intermediate">Intermediate</option>
+            <option value="end">End product (no outputs)</option>
+          </select>
+        </label>
+
+        <div class="grid-2">
+          <label>
+            Inputs Needed
+            <input id="mInputs" type="number" min="0" max="10" value="0" oninput="renderInputChoiceBar()" />
+          </label>
+          <label>
+            Outputs Made
+            <input id="mOutputs" type="number" min="0" max="20" value="1" />
+          </label>
+        </div>
+
+        <div id="inputChoiceWrap" class="choice-bar" style="display:none;">
+          <div class="choice-bar-title">Connect Inputs From Existing Items</div>
+          <div id="inputChoiceSlots" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+
+        <label>
+          Source / Machine
+          <input id="mSource" type="text" placeholder="e.g. Joy Wheel Loom (Level 1)" />
+        </label>
+
+        <label>
+          Category (optional)
+          <input id="mCategory" type="text" placeholder="e.g. Crops" />
+        </label>
+
+        <div class="event-box">
+          <label class="checkbox-label">
+            <input id="mIsEvent" type="checkbox" onchange="toggleEventFields()" />
+            Event item
+          </label>
+          <div id="eventFields" style="display:none;flex-direction:column;gap:8px;">
+            <label>
+              Event Preset
+              <select id="mEventPreset" onchange="applyEventPreset()">
+                <option value="custom">Custom event...</option>
+                <option value="harvest_moon">1. Harvest Moon Festival (ended 2026-10-28)</option>
+                <option value="magical_wonder">2. Magical Wonder Night (ended 2026-12-09)</option>
+                <option value="starfrost_ode">3. Starfrost Ode (ends 2027-01-20)</option>
+              </select>
+            </label>
+            <label>
+              Event End Date (auto-checks against today)
+              <input id="mEventEnd" type="date" />
+            </label>
+            <label class="checkbox-label" style="font-weight:500;">
+              <input id="mEventEnded" type="checkbox" />
+              Force mark as over (grey diagonal lines)
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button onclick="closeModal()">Cancel</button>
+        <button class="primary" onclick="saveModal()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "aniimo_item_tree_v10";
+
+    const EVENT_PRESETS = {
+      harvest_moon: { label: "Harvest Moon Festival", endDate: "2026-10-28" },
+      magical_wonder: { label: "Magical Wonder Night", endDate: "2026-12-09" },
+      starfrost_ode: { label: "Starfrost Ode", endDate: "2027-01-20" }
+    };
+
+    const TREE_PALETTE = [
+      "#68b08a", "#6c8ebf", "#dfb074", "#a98fd1",
+      "#6cb3b0", "#d98ca3", "#e09f7d", "#8b9fd6"
+    ];
+
+    const SAMPLE_ITEMS = [
+      { id: "moonray_wheat", title: "Moonray Wheat", role: "start", inputsCount: 0, outputsCount: 1, inputIds: [], source: "Home shop", category: "Event", isEvent: true, eventPreset: "harvest_moon", eventEndDate: "2026-10-28", eventEnded: false },
+      { id: "pumpkin_seed", title: "Magic Pumpkin Seed", role: "start", inputsCount: 0, outputsCount: 1, inputIds: [], source: "Home shop", category: "Event", isEvent: true, eventPreset: "magical_wonder", eventEndDate: "2026-12-09", eventEnded: false },
+      { id: "magic_pumpkin", title: "Magic Pumpkin Cake", role: "end", inputsCount: 1, outputsCount: 0, inputIds: ["pumpkin_seed"], source: "Blazing Stove (Level 2)", category: "", isEvent: true, eventPreset: "magical_wonder", eventEndDate: "2026-12-09", eventEnded: false },
+      { id: "gingerbread", title: "Gingerbread Man Stocking", role: "end", inputsCount: 0, outputsCount: 0, inputIds: [], source: "Joy Wheel Loom (Level 1)", category: "", isEvent: true, eventPreset: "starfrost_ode", eventEndDate: "2027-01-20", eventEnded: false }
+    ];
+
+    let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    if (!Array.isArray(items)) items = [];
+    let historyStack = [];
+    let selectedId = items[0]?.id || null;
+    let hoveredId = null;
+    let activeFilter = "all";
+    let layout = "lr";
+    let zoom = 1;
+    let modalMode = "add";
+    let pendingInputIds = [];
+
+    function pushHistory() {
+      historyStack.push(JSON.stringify(items));
+      if (historyStack.length > 30) historyStack.shift();
+      document.getElementById("btnUndo").disabled = historyStack.length === 0;
+    }
+
+    function undo() {
+      if (!historyStack.length) return;
+      items = JSON.parse(historyStack.pop());
+      selectedId = items[0]?.id || null;
+      document.getElementById("btnUndo").disabled = historyStack.length === 0;
+      save();
+      render();
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    function toggleSidebar() {
+      const aside = document.getElementById("sidebar");
+      const btn = document.getElementById("btnSidebar");
+      aside.classList.toggle("collapsed");
+      btn.classList.toggle("active", !aside.classList.contains("collapsed"));
+      requestAnimationFrame(() => renderWires(computeColors()));
+    }
+
+    function setFilter(filter) {
+      activeFilter = filter;
+      document.querySelectorAll(".filter-pills .pill").forEach(p => {
+        p.classList.toggle("active", p.dataset.filter === filter);
+      });
+      renderSidebar(computeColors());
+    }
+
+    function adjustZoom(delta) {
+      zoom = Math.max(0.5, Math.min(1.5, Number((zoom + delta).toFixed(2))));
+      applyZoom();
+    }
+
+    function fitToView() {
+      const wrap = document.getElementById("canvasWrap");
+      const stage = document.getElementById("stage");
+      if (!items.length) {
+        zoom = 1;
+        applyZoom();
+        return;
+      }
+      const scaleX = (wrap.clientWidth - 60) / Math.max(stage.scrollWidth, 1);
+      const scaleY = (wrap.clientHeight - 60) / Math.max(stage.scrollHeight, 1);
+      zoom = Math.max(0.5, Math.min(1.2, Number(Math.min(scaleX, scaleY).toFixed(2))));
+      applyZoom();
+    }
+
+    function applyZoom() {
+      document.getElementById("zoomLayer").style.transform = `scale(${zoom})`;
+      document.getElementById("zoomLabel").textContent = `${Math.round(zoom * 100)}%`;
+      requestAnimationFrame(() => renderWires(computeColors()));
+    }
+
+    function getDaysRemaining(dateStr) {
+      if (!dateStr) return null;
+      const end = new Date(dateStr + "T23:59:59");
+      return Math.ceil((end - new Date()) / (1000 * 60 * 60 * 24));
+    }
+
+    function isEventOver(item) {
+      if (!item.isEvent) return false;
+      if (item.eventEnded) return true;
+      if (item.eventEndDate) return new Date(item.eventEndDate + "T23:59:59") < new Date();
+      return false;
+    }
+
+    function renderEventTrackerBar() {
+      const bar = document.getElementById("eventTrackerBar");
+      const today = new Date().toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+      const activeEvents = items.filter(i => i.isEvent && !isEventOver(i)).length;
+      const endedEvents = items.filter(i => i.isEvent && isEventOver(i)).length;
+      bar.innerHTML = `<strong>Auto-track:</strong> ${today} • ${activeEvents} active, ${endedEvents} ended`;
+    }
+
+    function setLayout(dir) {
+      layout = dir;
+      document.getElementById("btnLR").classList.toggle("active", dir === "lr");
+      document.getElementById("btnTD").classList.toggle("active", dir === "td");
+      render();
+    }
+
+    function hexToRgb(hex) {
+      const clean = hex.replace("#", "");
+      const num = parseInt(clean, 16);
+      return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+    }
+
+    function rgbToHex({ r, g, b }) {
+      const clamp = v => Math.max(0, Math.min(255, Math.round(v)));
+      return "#" + [clamp(r), clamp(g), clamp(b)].map(v => v.toString(16).padStart(2, "0")).join("");
+    }
+
+    function mixHexColors(hexes) {
+      const unique = [...new Set(hexes.filter(Boolean))];
+      if (!unique.length) return "#6c8ebf";
+      if (unique.length === 1) return unique[0];
+      let r = 0, g = 0, b = 0;
+      for (const h of unique) {
+        const rgb = hexToRgb(h);
+        r += rgb.r; g += rgb.g; b += rgb.b;
+      }
+      return rgbToHex({ r: r / unique.length, g: g / unique.length, b: b / unique.length });
+    }
+
+    function computeColors() {
+      const map = new Map(items.map(i => [i.id, i]));
+      const colorMap = new Map();
+      let rootIdx = 0;
+
+      function colorOf(id, visiting = new Set()) {
+        if (colorMap.has(id)) return colorMap.get(id);
+        if (visiting.has(id)) return TREE_PALETTE[0];
+        visiting.add(id);
+
+        const item = map.get(id);
+        if (!item) return TREE_PALETTE[0];
+
+        const validInputs = (item.inputIds || []).filter(pid => map.has(pid));
+        let col;
+        if (item.role === "start" || validInputs.length === 0) {
+          col = TREE_PALETTE[rootIdx % TREE_PALETTE.length];
+          rootIdx++;
+        } else {
+          col = mixHexColors(validInputs.map(pid => colorOf(pid, visiting)));
+        }
+
+        colorMap.set(id, col);
+        return col;
+      }
+
+      items.forEach(i => colorOf(i.id));
+      return colorMap;
+    }
+
+    function computeDepths() {
+      const map = new Map(items.map(i => [i.id, i]));
+      const memo = new Map();
+      function depthOf(id, visiting = new Set()) {
+        if (memo.has(id)) return memo.get(id);
+        if (visiting.has(id)) return 0;
+        visiting.add(id);
+        const item = map.get(id);
+        if (!item || item.role === "start" || !item.inputIds?.length) {
+          memo.set(id, 0);
+          return 0;
+        }
+        let maxParent = -1;
+        for (const pid of item.inputIds) {
+          if (map.has(pid)) maxParent = Math.max(maxParent, depthOf(pid, visiting));
+        }
+        const d = maxParent + 1;
+        memo.set(id, d);
+        return d;
+      }
+      items.forEach(i => depthOf(i.id));
+      return memo;
+    }
+
+    function getFocusSet(focusId) {
+      if (!focusId) return null;
+      const set = new Set([focusId]);
+      const current = items.find(i => i.id === focusId);
+      if (current?.inputIds) current.inputIds.forEach(id => set.add(id));
+      items.forEach(i => {
+        if (i.inputIds?.includes(focusId)) set.add(i.id);
+      });
+      return set;
+    }
+
+    function applyCardColor(el, hex) {
+      const { r, g, b } = hexToRgb(hex);
+      el.style.setProperty("--card-color", hex);
+      el.style.setProperty("--card-strip", `rgba(${r}, ${g}, ${b}, 0.42)`);
+      el.style.setProperty("--card-border", `rgba(${r}, ${g}, ${b}, 0.36)`);
+      el.style.setProperty("--badge-bg", `rgba(${r}, ${g}, ${b}, 0.2)`);
+      el.style.setProperty("--badge-text", "#334155");
+    }
+
+    function renderSidebar(colorMap) {
+      const list = document.getElementById("itemList");
+      list.innerHTML = "";
+      const filtered = items.filter(item => {
+        if (activeFilter === "active_event") return item.isEvent && !isEventOver(item);
+        if (activeFilter === "ended") return item.isEvent && isEventOver(item);
+        if (activeFilter === "merged") return (item.inputIds || []).length >= 2;
+        return true;
+      });
+
+      if (!filtered.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-sidebar";
+        empty.innerHTML = items.length
+          ? "No items match this filter."
+          : "No items yet.<br>Click <strong>+</strong> above to start.";
+        list.appendChild(empty);
+      } else {
+        for (const item of filtered) {
+          const ended = isEventOver(item);
+          const btn = document.createElement("button");
+          btn.className = "list-item"
+            + (item.id === selectedId ? " selected" : "")
+            + (ended ? " ended" : "");
+          btn.onclick = () => {
+            selectedId = item.id;
+            render();
+          };
+
+          const dot = document.createElement("span");
+          dot.className = "color-dot";
+          dot.style.background = ended ? "#b4bcc8" : (colorMap.get(item.id) || "#6c8ebf");
+
+          const textWrap = document.createElement("span");
+          textWrap.className = "list-item-text";
+
+          const title = document.createElement("span");
+          title.className = "list-item-title";
+          title.textContent = item.title || "Untitled Item";
+
+          const meta = document.createElement("span");
+          meta.className = "list-item-meta";
+          const roleLabel = item.role === "start" ? "Start" : item.role === "end" ? "End" : "Intermediate";
+          let evLabel = "";
+          if (item.isEvent) {
+            if (ended) evLabel = " • 🗄 Ended";
+            else {
+              const days = getDaysRemaining(item.eventEndDate);
+              evLabel = days !== null ? ` • ⏳ ${days}d` : " • Event";
+            }
+          }
+          meta.textContent = roleLabel + evLabel + (item.source ? " • " + item.source : "");
+
+          textWrap.appendChild(title);
+          textWrap.appendChild(meta);
+          btn.appendChild(dot);
+          btn.appendChild(textWrap);
+          list.appendChild(btn);
+        }
+      }
+      document.getElementById("btnEdit").disabled = !selectedId;
+      document.getElementById("btnDelete").disabled = !selectedId;
+    }
+
+    function renderColumns(colorMap) {
+      const colsEl = document.getElementById("columns");
+      const emptyEl = document.getElementById("emptyCanvas");
+      colsEl.className = "columns" + (layout === "td" ? " layout-td" : "");
+      colsEl.innerHTML = "";
+
+      if (!items.length) {
+        emptyEl.style.display = "flex";
+        return;
+      }
+      emptyEl.style.display = "none";
+
+      const focusSet = getFocusSet(hoveredId);
+      const depths = computeDepths();
+      const grouped = new Map();
+      for (const item of items) {
+        const d = depths.get(item.id) ?? 0;
+        if (!grouped.has(d)) grouped.set(d, []);
+        grouped.get(d).push(item);
+      }
+
+      const sortedDepths = [...grouped.keys()].sort((a, b) => a - b);
+      for (const d of sortedDepths) {
+        const col = document.createElement("div");
+        col.className = "col";
+        for (const item of grouped.get(d)) {
+          const ended = isEventOver(item);
+          const card = document.createElement("div");
+          card.dataset.id = item.id;
+          card.className = "node-card"
+            + (item.id === selectedId ? " selected" : "")
+            + (ended ? " event-ended" : "")
+            + (focusSet && !focusSet.has(item.id) ? " dimmed" : "")
+            + (focusSet && focusSet.has(item.id) && item.id !== hoveredId ? " focus-link" : "");
+          applyCardColor(card, colorMap.get(item.id) || "#6c8ebf");
+
+          if (ended && item.eventEndDate) {
+            card.title = `Event ended on ${item.eventEndDate}`;
+          }
+
+          card.onmouseenter = () => { hoveredId = item.id; render(); };
+          card.onmouseleave = () => { hoveredId = null; render(); };
+          card.onclick = (e) => {
+            e.stopPropagation();
+            selectedId = item.id;
+            render();
+          };
+
+          const strip = document.createElement("div");
+          strip.className = "card-strip";
+          card.appendChild(strip);
+
+          const body = document.createElement("div");
+          body.className = "card-body";
+
+          const title = document.createElement("div");
+          title.className = "node-title";
+          title.textContent = item.title || "Untitled Item";
+
+          const source = document.createElement("div");
+          source.className = "node-source";
+          source.textContent = item.source ? `⚙ ${item.source}` : "⚙ Source: TBD";
+
+          body.appendChild(title);
+          body.appendChild(source);
+
+          if (item.category || item.role === "start" || item.role === "end" || item.isEvent) {
+            const badges = document.createElement("div");
+            badges.className = "badges";
+            if (item.category) {
+              const b = document.createElement("span");
+              b.className = "badge";
+              b.textContent = item.category;
+              badges.appendChild(b);
+            }
+            if (item.role === "start") {
+              const b = document.createElement("span");
+              b.className = "badge";
+              b.textContent = "Start";
+              badges.appendChild(b);
+            }
+            if (item.role === "end") {
+              const b = document.createElement("span");
+              b.className = "badge";
+              b.textContent = "End";
+              badges.appendChild(b);
+            }
+            if (item.isEvent) {
+              const b = document.createElement("span");
+              b.className = "badge " + (ended ? "event-ended" : "event");
+              if (ended) {
+                b.textContent = "🗄 Ended";
+              } else {
+                const days = getDaysRemaining(item.eventEndDate);
+                b.textContent = days !== null ? `⏳ ${days}d left` : "Event";
+              }
+              badges.appendChild(b);
+            }
+            body.appendChild(badges);
+          }
+
+          card.appendChild(body);
+          col.appendChild(card);
+        }
+        colsEl.appendChild(col);
+      }
+    }
+
+    function segmentsIntersect(a, b, c, d) {
+      function ccw(p1, p2, p3) {
+        return (p3.y - p1.y) * (p2.x - p1.x) > (p2.y - p1.y) * (p3.x - p1.x);
+      }
+      return (ccw(a, c, d) !== ccw(b, c, d)) && (ccw(a, b, c) !== ccw(a, b, d));
+    }
+
+    function lineIntersection(a, b, c, d) {
+      const denom = (a.x - b.x) * (c.y - d.y) - (a.y - b.y) * (c.x - d.x);
+      if (Math.abs(denom) < 1e-6) return null;
+      const t = ((a.x - c.x) * (c.y - d.y) - (a.y - c.y) * (c.x - d.x)) / denom;
+      const u = -((a.x - b.x) * (a.y - c.y) - (a.y - b.y) * (a.x - c.x)) / denom;
+      if (t > 0.02 && t < 0.98 && u > 0.02 && u < 0.98) {
+        return { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) };
+      }
+      return null;
+    }
+
+    function shareRelation(e1, e2) {
+      return e1.fromId === e2.fromId || e1.toId === e2.toId || e1.fromId === e2.toId || e1.toId === e2.fromId;
+    }
+
+    function renderWires(colorMap) {
+      const svg = document.getElementById("wires");
+      const stage = document.getElementById("stage");
+      const stageRect = stage.getBoundingClientRect();
+      const width = Math.max(stage.scrollWidth, 1);
+      const height = Math.max(stage.scrollHeight, 1);
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      svg.innerHTML = "";
+
+      if (!items.length) return;
+
+      const cardMap = new Map();
+      stage.querySelectorAll(".node-card").forEach(el => {
+        cardMap.set(el.dataset.id, el.getBoundingClientRect());
+      });
+
+      const edges = [];
+      let edgeIdx = 0;
+
+      for (const item of items) {
+        if (!item.inputIds?.length) continue;
+        const toRect = cardMap.get(item.id);
+        if (!toRect) continue;
+
+        for (const fromId of item.inputIds) {
+          const fromRect = cardMap.get(fromId);
+          if (!fromRect) continue;
+
+          const laneOffset = ((edgeIdx % 3) - 1) * 7;
+          let pts;
+          if (layout === "lr") {
+            const x1 = (fromRect.right - stageRect.left) / zoom;
+            const y1 = (fromRect.top + fromRect.height / 2 - stageRect.top) / zoom + laneOffset;
+            const x2 = (toRect.left - stageRect.left) / zoom;
+            const y2 = (toRect.top + toRect.height / 2 - stageRect.top) / zoom + laneOffset;
+            const midX = (x1 + x2) / 2 + laneOffset * 1.4;
+            pts = [
+              { x: x1, y: y1 },
+              { x: midX, y: y1 },
+              { x: midX, y: y2 },
+              { x: x2, y: y2 }
+            ];
+          } else {
+            const x1 = (fromRect.left + fromRect.width / 2 - stageRect.left) / zoom + laneOffset;
+            const y1 = (fromRect.bottom - stageRect.top) / zoom;
+            const x2 = (toRect.left + toRect.width / 2 - stageRect.left) / zoom + laneOffset;
+            const y2 = (toRect.top - stageRect.top) / zoom;
+            const midY = (y1 + y2) / 2 + laneOffset * 1.4;
+            pts = [
+              { x: x1, y: y1 },
+              { x: x1, y: midY },
+              { x: x2, y: midY },
+              { x: x2, y: y2 }
+            ];
+          }
+
+          const segs = [];
+          for (let i = 0; i < pts.length - 1; i++) {
+            segs.push([pts[i], pts[i + 1]]);
+          }
+
+          const wireColor = isEventOver(item) ? "#9aa3b2" : (colorMap.get(item.id) || colorMap.get(fromId) || "#94a3b8");
+          const isFocused = !hoveredId || hoveredId === item.id || hoveredId === fromId;
+          edges.push({ fromId, toId: item.id, wireColor, isFocused, pts, segs });
+          edgeIdx++;
+        }
+      }
+
+      for (const edge of edges) {
+        const d = edge.pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
+        const opacity = edge.isFocused ? "1" : "0.18";
+
+        const halo = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        halo.setAttribute("d", d);
+        halo.setAttribute("fill", "none");
+        halo.setAttribute("stroke", "#fffdfa");
+        halo.setAttribute("stroke-width", "5");
+        halo.setAttribute("stroke-linejoin", "round");
+        halo.setAttribute("opacity", opacity);
+        svg.appendChild(halo);
+
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", d);
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", edge.wireColor);
+        path.setAttribute("stroke-width", edge.isFocused && hoveredId ? "3" : "2.4");
+        path.setAttribute("stroke-linejoin", "round");
+        path.setAttribute("opacity", opacity);
+        svg.appendChild(path);
+
+        // Directional arrowhead at target card
+        const last = edge.pts[edge.pts.length - 1];
+        const prev = edge.pts[edge.pts.length - 2];
+        const angle = Math.atan2(last.y - prev.y, last.x - prev.x);
+        const size = 7;
+        const pA = `${last.x},${last.y}`;
+        const pB = `${last.x - size * Math.cos(angle - Math.PI / 6)},${last.y - size * Math.sin(angle - Math.PI / 6)}`;
+        const pC = `${last.x - size * Math.cos(angle + Math.PI / 6)},${last.y - size * Math.sin(angle + Math.PI / 6)}`;
+
+        const arrow = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+        arrow.setAttribute("points", `${pA} ${pB} ${pC}`);
+        arrow.setAttribute("fill", edge.wireColor);
+        arrow.setAttribute("opacity", opacity);
+        svg.appendChild(arrow);
+      }
+
+      for (let i = 0; i < edges.length; i++) {
+        for (let j = i + 1; j < edges.length; j++) {
+          if (shareRelation(edges[i], edges[j])) continue;
+          for (const [a, b] of edges[i].segs) {
+            for (const [c, d] of edges[j].segs) {
+              if (segmentsIntersect(a, b, c, d)) {
+                const pt = lineIntersection(a, b, c, d);
+                if (!pt) continue;
+
+                const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                ring.setAttribute("cx", pt.x);
+                ring.setAttribute("cy", pt.y);
+                ring.setAttribute("r", "5.5");
+                ring.setAttribute("fill", "#fffdfa");
+                ring.setAttribute("stroke", "var(--cross)");
+                ring.setAttribute("stroke-width", "2.4");
+                svg.appendChild(ring);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    function render() {
+      const colorMap = computeColors();
+      renderEventTrackerBar();
+      renderColumns(colorMap);
+      renderSidebar(colorMap);
+      requestAnimationFrame(() => renderWires(colorMap));
+    }
+
+    function toggleEventFields() {
+      const isEv = document.getElementById("mIsEvent").checked;
+      document.getElementById("eventFields").style.display = isEv ? "flex" : "none";
+      if (!isEv) {
+        document.getElementById("mEventPreset").value = "custom";
+        document.getElementById("mEventEnd").value = "";
+        document.getElementById("mEventEnded").checked = false;
+      }
+    }
+
+    function applyEventPreset() {
+      const key = document.getElementById("mEventPreset").value;
+      if (EVENT_PRESETS[key]) {
+        document.getElementById("mEventEnd").value = EVENT_PRESETS[key].endDate;
+        document.getElementById("mEventEnded").checked = false;
+      }
+    }
+
+    function enforceRoleRules() {
+      const role = document.getElementById("mRole").value;
+      const inputsEl = document.getElementById("mInputs");
+      const outputsEl = document.getElementById("mOutputs");
+
+      inputsEl.disabled = (role === "start");
+      outputsEl.disabled = (role === "end");
+
+      if (role === "start") {
+        inputsEl.value = 0;
+        pendingInputIds = [];
+      }
+      if (role === "end") outputsEl.value = 0;
+      renderInputChoiceBar();
+    }
+
+    function renderInputChoiceBar() {
+      const role = document.getElementById("mRole").value;
+      const count = role === "start" ? 0 : Math.max(0, parseInt(document.getElementById("mInputs").value || "0", 10));
+      const wrap = document.getElementById("inputChoiceWrap");
+      const slots = document.getElementById("inputChoiceSlots");
+
+      if (count === 0) {
+        wrap.style.display = "none";
+        slots.innerHTML = "";
+        return;
+      }
+
+      wrap.style.display = "flex";
+      slots.innerHTML = "";
+
+      const editingId = modalMode === "edit" ? selectedId : null;
+      const candidates = items.filter(i => i.id !== editingId);
+
+      for (let idx = 0; idx < count; idx++) {
+        const sel = document.createElement("select");
+        const emptyOpt = document.createElement("option");
+        emptyOpt.value = "";
+        emptyOpt.textContent = `Input ${idx + 1}: Choose existing item...`;
+        sel.appendChild(emptyOpt);
+
+        for (const cand of candidates) {
+          const opt = document.createElement("option");
+          opt.value = cand.id;
+          opt.textContent = cand.title;
+          if (pendingInputIds[idx] === cand.id) opt.selected = true;
+          sel.appendChild(opt);
+        }
+
+        sel.onchange = () => { pendingInputIds[idx] = sel.value || ""; };
+        slots.appendChild(sel);
+      }
+    }
+
+    function openModal(mode) {
+      modalMode = mode;
+      const current = items.find(i => i.id === selectedId);
+
+      if (mode === "edit" && current) {
+        document.getElementById("modalTitle").textContent = "Edit Item";
+        document.getElementById("mTitle").value = current.title;
+        document.getElementById("mRole").value = current.role;
+        document.getElementById("mInputs").value = current.inputsCount;
+        document.getElementById("mOutputs").value = current.outputsCount;
+        document.getElementById("mSource").value = current.source;
+        document.getElementById("mCategory").value = current.category || "";
+        document.getElementById("mIsEvent").checked = !!current.isEvent;
+        document.getElementById("mEventPreset").value = current.eventPreset || "custom";
+        document.getElementById("mEventEnd").value = current.eventEndDate || "";
+        document.getElementById("mEventEnded").checked = !!current.eventEnded;
+        pendingInputIds = [...(current.inputIds || [])];
+      } else {
+        document.getElementById("modalTitle").textContent = "Add Item";
+        document.getElementById("mTitle").value = "";
+        document.getElementById("mRole").value = items.length === 0 ? "start" : "intermediate";
+        document.getElementById("mInputs").value = items.length === 0 ? 0 : 1;
+        document.getElementById("mOutputs").value = 1;
+        document.getElementById("mSource").value = "";
+        document.getElementById("mCategory").value = "";
+        document.getElementById("mIsEvent").checked = false;
+        document.getElementById("mEventPreset").value = "custom";
+        document.getElementById("mEventEnd").value = "";
+        document.getElementById("mEventEnded").checked = false;
+        pendingInputIds = current && current.role !== "end" ? [current.id] : [];
+      }
+
+      toggleEventFields();
+      enforceRoleRules();
+      document.getElementById("modalBackdrop").classList.add("open");
+      document.getElementById("mTitle").focus();
+    }
+
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+    }
+
+    function backdropClick(e) {
+      if (e.target.id === "modalBackdrop") closeModal();
+    }
+
+    function saveModal() {
+      pushHistory();
+      const role = document.getElementById("mRole").value;
+      const title = document.getElementById("mTitle").value.trim() || "Untitled Item";
+      const source = document.getElementById("mSource").value.trim();
+      const category = document.getElementById("mCategory").value.trim();
+      const inputsCount = role === "start" ? 0 : Math.max(0, parseInt(document.getElementById("mInputs").value || "0", 10));
+      const outputsCount = role === "end" ? 0 : Math.max(0, parseInt(document.getElementById("mOutputs").value || "0", 10));
+      const isEvent = document.getElementById("mIsEvent").checked;
+      const eventPreset = isEvent ? document.getElementById("mEventPreset").value : "custom";
+      const eventEndDate = isEvent ? document.getElementById("mEventEnd").value : "";
+      const eventEnded = isEvent ? document.getElementById("mEventEnded").checked : false;
+
+      const selects = [...document.querySelectorAll("#inputChoiceSlots select")];
+      const chosenInputs = role === "start"
+        ? []
+        : [...new Set(selects.map(s => s.value).filter(Boolean))];
+
+      if (modalMode === "edit") {
+        const current = items.find(i => i.id === selectedId);
+        if (!current) return;
+        Object.assign(current, { title, role, inputsCount, outputsCount, source, category, inputIds: chosenInputs, isEvent, eventPreset, eventEndDate, eventEnded });
+      } else {
+        const newId = "n_" + Date.now();
+        items.push({ id: newId, title, role, inputsCount, outputsCount, inputIds: chosenInputs, source, category, isEvent, eventPreset, eventEndDate, eventEnded });
+        selectedId = newId;
+      }
+
+      save();
+      closeModal();
+      render();
+    }
+
+    function deleteSelected() {
+      if (!selectedId) return;
+      pushHistory();
+      items = items.filter(i => i.id !== selectedId);
+      items.forEach(i => {
+        i.inputIds = (i.inputIds || []).filter(id => id !== selectedId);
+      });
+      selectedId = items[0]?.id || null;
+      save();
+      render();
+    }
+
+    function clearAll() {
+      pushHistory();
+      items = [];
+      selectedId = null;
+      save();
+      render();
+    }
+
+    function loadSample() {
+      pushHistory();
+      items = structuredClone(SAMPLE_ITEMS);
+      selectedId = items[0].id;
+      save();
+      render();
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(items, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "aniimo-item-tree.json";
+      a.click();
+    }
+
+    function buildExportSVGString() {
+      const stage = document.getElementById("stage");
+      const svg = document.getElementById("wires");
+      const w = Math.max(stage.scrollWidth, 600);
+      const h = Math.max(stage.scrollHeight, 400);
+      const colorMap = computeColors();
+
+      const cards = [...stage.querySelectorAll(".node-card")].map(el => {
+        const id = el.dataset.id;
+        const item = items.find(i => i.id === id);
+        const x = el.offsetLeft;
+        const y = el.offsetTop;
+        const cw = el.offsetWidth;
+        const ch = el.offsetHeight;
+        const col = colorMap.get(id) || "#6c8ebf";
+        const ended = item && isEventOver(item);
+        return `
+          <g transform="translate(${x},${y})">
+            <rect width="${cw}" height="${ch}" rx="12" fill="#fffdfa" stroke="${ended ? "#cbd2dc" : col}" stroke-width="1.5"/>
+            <rect width="5" height="${ch}" rx="2" fill="${ended ? "#9aa3b2" : col}"/>
+            <text x="16" y="26" font-family="sans-serif" font-size="13.5" font-weight="700" fill="#2d3748">${escapeXml(item?.title || "")}</text>
+            <text x="16" y="45" font-family="sans-serif" font-size="11" fill="#7c8594">${escapeXml(item?.source || "")}</text>
+            ${ended ? `<line x1="0" y1="${ch}" x2="${cw}" y2="0" stroke="rgba(148,156,168,0.45)" stroke-width="8"/>` : ""}
+          </g>
+        `;
+      }).join("");
+
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+        <rect width="${w}" height="${h}" fill="#faf7f2"/>
+        ${cards}
+        ${svg.innerHTML}
+      </svg>`;
+    }
+
+    function escapeXml(str) {
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function exportSVG() {
+      const blob = new Blob([buildExportSVGString()], { type: "image/svg+xml;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "aniimo-item-tree.svg";
+      a.click();
+    }
+
+    function exportPNG() {
+      const svgStr = buildExportSVGString();
+      const img = new Image();
+      const blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        const a = document.createElement("a");
+        a.href = canvas.toDataURL("image/png");
+        a.download = "aniimo-item-tree.png";
+        a.click();
+      };
+      img.src = url;
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!Array.isArray(parsed)) throw new Error();
+          pushHistory();
+          items = parsed;
+          selectedId = items[0]?.id || null;
+          save();
+          render();
+        } catch {
+          alert("Invalid JSON file.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Drag-to-pan on canvas
+    const canvasWrap = document.getElementById("canvasWrap");
+    let isPanning = false, startX = 0, startY = 0, scrollLeft = 0, scrollTop = 0;
+    canvasWrap.addEventListener("mousedown", (e) => {
+      if (e.target.closest(".node-card") || e.button !== 0) return;
+      isPanning = true;
+      canvasWrap.classList.add("panning");
+      startX = e.pageX - canvasWrap.offsetLeft;
+      startY = e.pageY - canvasWrap.offsetTop;
+      scrollLeft = canvasWrap.scrollLeft;
+      scrollTop = canvasWrap.scrollTop;
+    });
+    window.addEventListener("mouseup", () => {
+      isPanning = false;
+      canvasWrap.classList.remove("panning");
+    });
+    canvasWrap.addEventListener("mousemove", (e) => {
+      if (!isPanning) return;
+      const x = e.pageX - canvasWrap.offsetLeft;
+      const y = e.pageY - canvasWrap.offsetTop;
+      canvasWrap.scrollLeft = scrollLeft - (x - startX);
+      canvasWrap.scrollTop = scrollTop - (y - startY);
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        undo();
+      }
+    });
+
+    window.addEventListener("resize", () => requestAnimationFrame(() => renderWires(computeColors())));
+    setInterval(render, 60000);
+    render();
+  </script>
+</body>
+</html>
