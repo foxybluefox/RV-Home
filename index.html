@@ -960,7 +960,7 @@
       document.getElementById("btnDelete").disabled = !selectedId;
     }
 
-    function renderColumns(colorMap) {
+  function renderColumns(colorMap) {
       const colsEl = document.getElementById("columns");
       const emptyEl = document.getElementById("emptyCanvas");
       colsEl.className = "columns" + (layout === "td" ? " layout-td" : "");
@@ -979,44 +979,59 @@
         grouped.get(d).push(item);
       }
 
+      const childrenByParent = new Map();
+      items.forEach(item => {
+        (item.inputIds || []).forEach(pid => {
+          if (!childrenByParent.has(pid)) childrenByParent.set(pid, []);
+          childrenByParent.get(pid).push(item.id);
+        });
+      });
+
       const sortedDepths = [...grouped.keys()].sort((a, b) => a - b);
       const posIndex = new Map();
+      items.forEach((item, idx) => posIndex.set(item.id, idx));
+
+      // Two-pass barycenter alignment so parents pull next to their children (and vice versa)
+      for (let pass = 0; pass < 2; pass++) {
+        const order = pass === 0 ? sortedDepths : [...sortedDepths].reverse();
+        for (const d of order) {
+          const colItems = grouped.get(d);
+          colItems.sort((a, b) => {
+            const aKids = (childrenByParent.get(a.id) || []).length;
+            const bKids = (childrenByParent.get(b.id) || []).length;
+
+            const score = (node, dir) => {
+              const neighborIds = dir === "down"
+                ? (node.inputIds || [])
+                : (childrenByParent.get(node.id) || []);
+              const refs = neighborIds.map(id => posIndex.get(id)).filter(v => v !== undefined);
+              if (refs.length) return refs.reduce((s, v) => s + v, 0) / refs.length;
+              return null;
+            };
+
+            const sa = score(a, pass === 0 ? "down" : "up");
+            const sb = score(b, pass === 0 ? "down" : "up");
+
+            if (d === 0) {
+              const aHasLink = aKids > 0;
+              const bHasLink = bKids > 0;
+              if (aHasLink !== bHasLink) return aHasLink ? -1 : 1;
+            }
+            if (sa !== null && sb !== null && sa !== sb) return sa - sb;
+            if (sa !== null && sb === null) return -1;
+            if (sa === null && sb !== null) return 1;
+
+            const ga = groupOf.get(a.id) ?? 0;
+            const gb = groupOf.get(b.id) ?? 0;
+            if (ga !== gb) return ga - gb;
+            return items.findIndex(x => x.id === a.id) - items.findIndex(x => x.id === b.id);
+          });
+          colItems.forEach((item, idx) => posIndex.set(item.id, idx));
+        }
+      }
 
       for (const d of sortedDepths) {
         const colItems = grouped.get(d);
-        const childrenByParent = new Map();
-        items.forEach(item => {
-          (item.inputIds || []).forEach(pid => {
-            if (!childrenByParent.has(pid)) childrenByParent.set(pid, []);
-            childrenByParent.get(pid).push(item.id);
-          });
-        });
-
-        colItems.sort((a, b) => {
-          const ga = groupOf.get(a.id) ?? 0;
-          const gb = groupOf.get(b.id) ?? 0;
-          if (ga !== gb) return ga - gb;
-
-          const score = (node) => {
-            const refs = [];
-            (node.inputIds || []).forEach(pid => {
-              if (posIndex.has(pid)) refs.push(posIndex.get(pid));
-            });
-            (childrenByParent.get(node.id) || []).forEach(cid => {
-              if (posIndex.has(cid)) refs.push(posIndex.get(cid));
-            });
-            if (refs.length) return refs.reduce((sum, v) => sum + v, 0) / refs.length;
-            return items.findIndex(x => x.id === node.id);
-          };
-
-          const sa = score(a);
-          const sb = score(b);
-          if (sa !== sb) return sa - sb;
-          return items.findIndex(x => x.id === a.id) - items.findIndex(x => x.id === b.id);
-        });
-
-        colItems.forEach((item, idx) => posIndex.set(item.id, idx));
-
         const col = document.createElement("div");
         col.className = "col";
         let prevGroup = null;
@@ -1099,7 +1114,6 @@
         colsEl.appendChild(col);
       }
     }
-
     function segmentsIntersect(a, b, c, d) {
       function ccw(p1, p2, p3) { return (p3.y - p1.y) * (p2.x - p1.x) > (p2.y - p1.y) * (p3.x - p1.x); }
       return (ccw(a, c, d) !== ccw(b, c, d)) && (ccw(a, b, c) !== ccw(a, b, d));
