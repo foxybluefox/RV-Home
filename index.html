@@ -355,10 +355,10 @@
       overflow: visible;
       z-index: 3;
     }
-    .columns { position: relative; z-index: 1; display: flex; gap: 112px; align-items: flex-start; }
+    .columns { position: relative; z-index: 1; display: flex; gap: 124px; align-items: flex-start; }
     .columns.layout-td { flex-direction: column; gap: 96px; align-items: center; }
-    .col { display: flex; flex-direction: column; gap: 20px; }
-    .columns.layout-td .col { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 26px; }
+    .col { display: flex; flex-direction: column; gap: 14px; }
+    .columns.layout-td .col { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 22px; }
 
     .node-card {
       position: relative;
@@ -374,6 +374,8 @@
       transition: box-shadow 0.14s, border-color 0.14s, opacity 0.14s, transform 0.14s;
       text-align: left;
     }
+    .node-card.family-gap { margin-top: 22px; }
+    .columns.layout-td .node-card.family-gap { margin-top: 0; margin-left: 22px; }
     .node-card:hover {
       box-shadow: 0 12px 26px rgba(0, 0, 0, 0.65), 0 0 16px var(--card-glow, rgba(0, 229, 255, 0.24));
       transform: translateY(-2px);
@@ -846,6 +848,38 @@
       return memo;
     }
 
+    function computeFamilyGroups() {
+      const map = new Map(items.map(i => [i.id, i]));
+      const adj = new Map(items.map(i => [i.id, new Set()]));
+      items.forEach(i => {
+        (i.inputIds || []).forEach(pid => {
+          if (adj.has(pid)) {
+            adj.get(i.id).add(pid);
+            adj.get(pid).add(i.id);
+          }
+        });
+      });
+
+      const groupOf = new Map();
+      let groupIdx = 0;
+      items.forEach(item => {
+        if (groupOf.has(item.id)) return;
+        const queue = [item.id];
+        groupOf.set(item.id, groupIdx);
+        while (queue.length) {
+          const cur = queue.shift();
+          for (const next of adj.get(cur) || []) {
+            if (!groupOf.has(next)) {
+              groupOf.set(next, groupIdx);
+              queue.push(next);
+            }
+          }
+        }
+        groupIdx++;
+      });
+      return { groupOf, map };
+    }
+
     function getFocusSet(focusId) {
       if (!focusId) return null;
       const set = new Set([focusId]);
@@ -937,6 +971,7 @@
 
       const focusSet = getFocusSet(hoveredId);
       const depths = computeDepths();
+      const { groupOf } = computeFamilyGroups();
       const grouped = new Map();
       for (const item of items) {
         const d = depths.get(item.id) ?? 0;
@@ -945,18 +980,59 @@
       }
 
       const sortedDepths = [...grouped.keys()].sort((a, b) => a - b);
+      const posIndex = new Map();
+
       for (const d of sortedDepths) {
+        const colItems = grouped.get(d);
+        const childrenByParent = new Map();
+        items.forEach(item => {
+          (item.inputIds || []).forEach(pid => {
+            if (!childrenByParent.has(pid)) childrenByParent.set(pid, []);
+            childrenByParent.get(pid).push(item.id);
+          });
+        });
+
+        colItems.sort((a, b) => {
+          const ga = groupOf.get(a.id) ?? 0;
+          const gb = groupOf.get(b.id) ?? 0;
+          if (ga !== gb) return ga - gb;
+
+          const score = (node) => {
+            const refs = [];
+            (node.inputIds || []).forEach(pid => {
+              if (posIndex.has(pid)) refs.push(posIndex.get(pid));
+            });
+            (childrenByParent.get(node.id) || []).forEach(cid => {
+              if (posIndex.has(cid)) refs.push(posIndex.get(cid));
+            });
+            if (refs.length) return refs.reduce((sum, v) => sum + v, 0) / refs.length;
+            return items.findIndex(x => x.id === node.id);
+          };
+
+          const sa = score(a);
+          const sb = score(b);
+          if (sa !== sb) return sa - sb;
+          return items.findIndex(x => x.id === a.id) - items.findIndex(x => x.id === b.id);
+        });
+
+        colItems.forEach((item, idx) => posIndex.set(item.id, idx));
+
         const col = document.createElement("div");
         col.className = "col";
-        for (const item of grouped.get(d)) {
+        let prevGroup = null;
+
+        for (const item of colItems) {
+          const g = groupOf.get(item.id) ?? 0;
           const ended = isEventOver(item);
           const card = document.createElement("div");
           card.dataset.id = item.id;
           card.className = "node-card"
+            + (prevGroup !== null && prevGroup !== g ? " family-gap" : "")
             + (item.id === selectedId ? " selected" : "")
             + (ended ? " event-ended" : "")
             + (focusSet && !focusSet.has(item.id) ? " dimmed" : "")
             + (focusSet && focusSet.has(item.id) && item.id !== hoveredId ? " focus-link" : "");
+          prevGroup = g;
           applyCardColor(card, colorMap.get(item.id) || "#22f3ff");
 
           if (ended && item.eventEndDate) card.title = `Event ended on ${item.eventEndDate}`;
@@ -1074,21 +1150,21 @@
           const fromItem = byId.get(fromId);
           const isSnapped = (isEventOver(fromItem) !== isEventOver(item)) || (isEventOver(fromItem) && isEventOver(item));
 
-          const laneOffset = ((edgeIdx % 3) - 1) * 7;
+          const laneOffset = ((edgeIdx % 5) - 2) * 6;
           let pts;
           if (layout === "lr") {
             const x1 = (fromRect.right - stageRect.left) / zoom;
-            const y1 = (fromRect.top + fromRect.height / 2 - stageRect.top) / zoom + laneOffset;
+            const y1 = (fromRect.top + fromRect.height / 2 - stageRect.top) / zoom + laneOffset * 0.5;
             const x2 = (toRect.left - stageRect.left) / zoom;
-            const y2 = (toRect.top + toRect.height / 2 - stageRect.top) / zoom + laneOffset;
-            const midX = (x1 + x2) / 2 + laneOffset * 1.4;
+            const y2 = (toRect.top + toRect.height / 2 - stageRect.top) / zoom + laneOffset * 0.5;
+            const midX = (x1 + x2) / 2 + laneOffset * 2.6;
             pts = [{ x: x1, y: y1 }, { x: midX, y: y1 }, { x: midX, y: y2 }, { x: x2, y: y2 }];
           } else {
-            const x1 = (fromRect.left + fromRect.width / 2 - stageRect.left) / zoom + laneOffset;
+            const x1 = (fromRect.left + fromRect.width / 2 - stageRect.left) / zoom + laneOffset * 0.5;
             const y1 = (fromRect.bottom - stageRect.top) / zoom;
-            const x2 = (toRect.left + toRect.width / 2 - stageRect.left) / zoom + laneOffset;
+            const x2 = (toRect.left + toRect.width / 2 - stageRect.left) / zoom + laneOffset * 0.5;
             const y2 = (toRect.top - stageRect.top) / zoom;
-            const midY = (y1 + y2) / 2 + laneOffset * 1.4;
+            const midY = (y1 + y2) / 2 + laneOffset * 2.6;
             pts = [{ x: x1, y: y1 }, { x: x1, y: midY }, { x: x2, y: midY }, { x: x2, y: y2 }];
           }
 
@@ -1106,7 +1182,6 @@
         const opacity = edge.isFocused ? "1" : "0.18";
 
         if (edge.isSnapped) {
-          // Snap into two severed stubs with a gap and broken marker
           const pStart = edge.pts[0];
           const pMid1 = edge.pts[1];
           const pMid2 = edge.pts[2];
