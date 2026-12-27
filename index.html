@@ -3,25 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aniimo — Cozy RV Home Recipe Tree</title>
+  <title>Aniimo — Midnight RV Home Recipe Tree</title>
   <style>
     :root {
-      --bg: #fdf6ec;
-      --bg-dot: rgba(188, 152, 114, 0.22);
-      --surface: #fffdf8;
-      --surface-warm: #f7efe2;
-      --wood: #d8c2a6;
-      --wood-dark: #a68663;
-      --border: #e7d8c3;
-      --text: #4a3f35;
-      --muted: #8b7b6b;
-      --accent: #7da88c;
-      --accent-dark: #638f72;
-      --accent-soft: #eaf4ed;
-      --peach: #e8a582;
-      --cross: #dc7e7e;
+      --bg: #070d1a;
+      --bg-dot: rgba(34, 243, 255, 0.14);
+      --surface: #0d182e;
+      --surface-warm: #12213d;
+      --wood: #1f3a5f;
+      --wood-dark: #5be8ff;
+      --border: #1d3354;
+      --text: #e6f4ff;
+      --muted: #86a4c4;
+      --accent: #00e5ff;
+      --accent-dark: #00b8d4;
+      --accent-soft: rgba(0, 229, 255, 0.14);
+      --glow: 0 0 18px rgba(0, 229, 255, 0.22);
+      --cross: #ff5c8a;
       --radius: 16px;
-      --shadow: 0 6px 18px rgba(122, 92, 62, 0.08);
+      --shadow: 0 10px 28px rgba(2, 6, 16, 0.55);
     }
 
     * { box-sizing: border-box; }
@@ -37,8 +37,8 @@
     }
 
     header {
-      background: linear-gradient(180deg, #fffdf8 0%, #f8efe1 100%);
-      border-bottom: 2px solid var(--border);
+      background: linear-gradient(180deg, #101e38 0%, #0a1324 100%);
+      border-bottom: 1.5px solid var(--border);
       padding: 11px 18px;
       display: flex;
       align-items: center;
@@ -46,7 +46,7 @@
       gap: 12px;
       flex-wrap: wrap;
       z-index: 10;
-      box-shadow: 0 3px 12px rgba(122, 92, 62, 0.06);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
     }
     .title-group {
       display: flex;
@@ -57,15 +57,22 @@
       width: 38px;
       height: 38px;
       border-radius: 12px;
-      background: var(--accent-soft);
-      border: 1.5px solid #c6dfc9;
+      background: rgba(0, 229, 255, 0.12);
+      border: 1.5px solid rgba(34, 243, 255, 0.55);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 20px;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.9);
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.25);
     }
-    .title-group h1 { margin: 0; font-size: 16.5px; font-weight: 800; color: #3f342a; letter-spacing: 0.01em; }
+    .title-group h1 {
+      margin: 0;
+      font-size: 16.5px;
+      font-weight: 800;
+      color: #f0fbff;
+      letter-spacing: 0.02em;
+      text-shadow: 0 0 12px rgba(0, 229, 255, 0.25);
+    }
     .title-group p { margin: 1px 0 0; font-size: 11.5px; color: var(--muted); font-weight: 500; }
     .toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
@@ -80,42 +87,47 @@
       font-weight: 600;
       font-family: inherit;
       cursor: pointer;
-      box-shadow: 0 2px 0 rgba(166, 134, 99, 0.14);
-      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+      transition: background 0.15s, border-color 0.15s, transform 0.1s, box-shadow 0.15s;
     }
-    button:hover { background: var(--surface-warm); }
+    button:hover {
+      background: var(--surface-warm);
+      border-color: rgba(34, 243, 255, 0.45);
+    }
     button:active { transform: translateY(1px); box-shadow: none; }
     button.primary {
-      background: var(--accent);
-      border-color: var(--accent-dark);
-      color: #ffffff;
-      box-shadow: 0 2px 0 rgba(99, 143, 114, 0.35);
+      background: linear-gradient(135deg, #00e5ff 0%, #00b8d4 100%);
+      border-color: #67f6ff;
+      color: #04101c;
+      font-weight: 800;
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.35);
     }
-    button.primary:hover { background: var(--accent-dark); }
+    button.primary:hover { filter: brightness(1.08); }
     button.active {
       background: var(--accent-soft);
       border-color: var(--accent);
-      color: #466d54;
+      color: #7cf7ff;
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.22);
     }
-    button:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
 
     .plus-btn {
       width: 30px;
       height: 30px;
       padding: 0;
       border-radius: 10px;
-      border: 1.5px solid var(--accent-dark);
-      background: var(--accent);
-      color: #ffffff;
+      border: 1.5px solid #7cf7ff;
+      background: linear-gradient(135deg, #00f0ff 0%, #00b8d4 100%);
+      color: #04101c;
       font-size: 20px;
       line-height: 1;
-      font-weight: 800;
+      font-weight: 900;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 2px 0 rgba(99, 143, 114, 0.35);
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.4);
     }
-    .plus-btn:hover { background: var(--accent-dark); }
+    .plus-btn:hover { filter: brightness(1.1); }
 
     .segmented {
       display: inline-flex;
@@ -123,7 +135,7 @@
       border-radius: 10px;
       overflow: hidden;
       background: var(--surface);
-      box-shadow: 0 2px 0 rgba(166, 134, 99, 0.12);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
     }
     .segmented button { border: none; border-radius: 0; border-right: 1px solid var(--border); box-shadow: none; }
     .segmented button:last-child { border-right: none; }
@@ -133,8 +145,8 @@
     /* Left sidebar list */
     aside {
       width: 305px;
-      background: var(--surface);
-      border-right: 2px solid var(--border);
+      background: #0b1528;
+      border-right: 1.5px solid var(--border);
       display: flex;
       flex-direction: column;
       min-height: 0;
@@ -149,7 +161,7 @@
     .sidebar-header {
       padding: 12px 14px;
       border-bottom: 1.5px solid var(--border);
-      background: linear-gradient(180deg, #fffdf8 0%, #fbf3e7 100%);
+      background: linear-gradient(180deg, #11203c 0%, #0b1528 100%);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -159,16 +171,16 @@
       margin: 0;
       font-size: 13px;
       font-weight: 800;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.06em;
       color: var(--wood-dark);
       text-transform: uppercase;
     }
     .event-tracker-bar {
       padding: 8px 14px;
-      background: #f5ecdc;
+      background: rgba(0, 229, 255, 0.06);
       border-bottom: 1px solid var(--border);
       font-size: 11.5px;
-      color: #6f5f4f;
+      color: #a7c7e7;
       line-height: 1.35;
     }
     .filter-pills {
@@ -177,7 +189,7 @@
       padding: 8px 10px;
       border-bottom: 1px solid var(--border);
       flex-wrap: wrap;
-      background: #fffdf8;
+      background: #0a1222;
     }
     .pill {
       padding: 3px 9px;
@@ -191,7 +203,7 @@
     .pill.active {
       background: var(--accent-soft);
       border-color: var(--accent);
-      color: #466d54;
+      color: #7cf7ff;
       font-weight: 700;
     }
     .item-list {
@@ -215,18 +227,23 @@
       box-shadow: none;
     }
     .list-item:hover { background: var(--surface-warm); }
-    .list-item.selected { background: var(--accent-soft); border-color: #c2dec9; }
+    .list-item.selected {
+      background: var(--accent-soft);
+      border-color: rgba(0, 229, 255, 0.55);
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.14);
+    }
     .color-dot {
       width: 11px;
       height: 11px;
       border-radius: 999px;
       flex-shrink: 0;
-      border: 1.5px solid rgba(74, 63, 53, 0.16);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 0 8px currentColor;
     }
     .list-item-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .list-item-title { font-size: 13px; font-weight: 700; color: var(--text); }
     .list-item-meta { font-size: 11px; color: var(--muted); }
-    .list-item.ended .list-item-title { text-decoration: line-through; color: #9a938b; }
+    .list-item.ended .list-item-title { text-decoration: line-through; color: #677d96; }
     .empty-sidebar {
       padding: 22px 14px;
       text-align: center;
@@ -237,13 +254,13 @@
     .sidebar-footer {
       padding: 10px 14px;
       border-top: 1.5px solid var(--border);
-      background: #fbf5eb;
+      background: #091120;
       display: flex;
       gap: 8px;
     }
     .sidebar-footer button { flex: 1; }
-    .danger { color: #b66262; border-color: #ecd0cf; background: #fff8f7; }
-    .danger:hover { background: #fbecea; }
+    .danger { color: #ff85a1; border-color: rgba(255, 92, 138, 0.35); background: rgba(255, 92, 138, 0.08); }
+    .danger:hover { background: rgba(255, 92, 138, 0.18); }
 
     /* Canvas workspace */
     .workspace {
@@ -255,7 +272,7 @@
     }
     .canvas-bar {
       padding: 7px 14px;
-      background: rgba(255, 253, 248, 0.92);
+      background: rgba(11, 21, 40, 0.92);
       border-bottom: 1.5px solid var(--border);
       display: flex;
       align-items: center;
@@ -283,27 +300,28 @@
       height: 11px;
       border-radius: 4px;
       display: inline-block;
-      border: 1px solid rgba(74, 63, 53, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.35);
     }
     .legend-ring {
       width: 10px;
       height: 10px;
       border-radius: 999px;
       border: 2px solid var(--cross);
-      background: #fffdf8;
+      background: #070d1a;
       display: inline-block;
+      box-shadow: 0 0 6px rgba(255, 92, 138, 0.6);
     }
     .legend-stripe {
       width: 12px;
       height: 11px;
       border-radius: 4px;
-      border: 1px solid #cbd2dc;
+      border: 1px solid #485d78;
       background: repeating-linear-gradient(
         -45deg,
-        rgba(148, 156, 168, 0.35),
-        rgba(148, 156, 168, 0.35) 3px,
-        #fffdf8 3px,
-        #fffdf8 6px
+        rgba(120, 140, 168, 0.45),
+        rgba(120, 140, 168, 0.45) 3px,
+        #0d182e 3px,
+        #0d182e 6px
       );
       display: inline-block;
     }
@@ -316,7 +334,7 @@
       min-width: 44px;
       text-align: center;
       font-weight: 700;
-      color: var(--text);
+      color: #7cf7ff;
     }
 
     .canvas-wrap {
@@ -328,7 +346,7 @@
       background-color: var(--bg);
       background-image:
         radial-gradient(var(--bg-dot) 1.3px, transparent 1.3px),
-        radial-gradient(rgba(125, 168, 140, 0.08) 1px, transparent 1px);
+        radial-gradient(rgba(56, 189, 248, 0.07) 1px, transparent 1px);
       background-size: 24px 24px, 48px 48px;
       background-position: 0 0, 12px 12px;
     }
@@ -357,15 +375,15 @@
       gap: 10px;
     }
     .empty-card {
-      background: var(--surface);
-      border: 2px dashed var(--wood);
+      background: linear-gradient(180deg, #11203d 0%, #0b1528 100%);
+      border: 1.5px dashed rgba(34, 243, 255, 0.45);
       border-radius: 22px;
       padding: 28px 34px;
-      box-shadow: var(--shadow);
+      box-shadow: var(--shadow), var(--glow);
       max-width: 390px;
     }
     .empty-card .emoji { font-size: 36px; margin-bottom: 6px; }
-    .empty-canvas h3 { margin: 0 0 6px; font-size: 17px; color: #3f342a; font-weight: 800; }
+    .empty-canvas h3 { margin: 0 0 6px; font-size: 17px; color: #f0fbff; font-weight: 800; }
     .empty-canvas p { margin: 0; font-size: 13px; line-height: 1.5; }
 
     /* Wires sit ABOVE cards so they never go under cards */
@@ -402,40 +420,42 @@
       gap: 26px;
     }
 
-    /* Cozy recipe sticker cards */
+    /* Midnight recipe cards with neon accent */
     .node-card {
       position: relative;
       z-index: 1;
-      background: var(--surface);
+      background: linear-gradient(180deg, #12223f 0%, #0c172b 100%);
       border: 1.5px solid var(--card-border, var(--border));
       border-left: 6px solid var(--card-color, var(--accent));
       border-radius: var(--radius);
       width: 244px;
-      box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(124, 247, 255, 0.12);
       cursor: pointer;
       overflow: hidden;
       transition: box-shadow 0.14s, border-color 0.14s, opacity 0.14s, transform 0.14s;
       text-align: left;
     }
     .node-card:hover {
-      box-shadow: 0 10px 22px rgba(122, 92, 62, 0.13);
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.65), 0 0 16px var(--card-glow, rgba(0, 229, 255, 0.24));
       transform: translateY(-2px);
     }
     .node-card.selected {
       border-color: var(--card-color, var(--accent));
-      box-shadow: 0 0 0 3px rgba(125, 168, 140, 0.32), var(--shadow);
+      box-shadow: 0 0 0 2.5px rgba(0, 229, 255, 0.5), 0 0 20px var(--card-glow, rgba(0, 229, 255, 0.35));
     }
-    .node-card.dimmed { opacity: 0.34; }
-    .node-card.focus-link { box-shadow: 0 0 0 2px var(--card-color, var(--accent)), var(--shadow); }
+    .node-card.dimmed { opacity: 0.26; }
+    .node-card.focus-link {
+      box-shadow: 0 0 0 2px var(--card-color, var(--accent)), var(--shadow);
+    }
 
     .card-strip {
       height: 8px;
-      background: var(--card-strip, rgba(125, 168, 140, 0.36));
+      background: var(--card-strip, rgba(0, 229, 255, 0.35));
       border-bottom: 1px dashed var(--card-border, var(--border));
     }
     .card-body { padding: 10px 13px 12px; }
 
-    /* Soft grey-ish diagonal lines through ended event cards */
+    /* Grey-ish diagonal lines through ended event cards */
     .node-card.event-ended::after {
       content: "";
       position: absolute;
@@ -443,19 +463,19 @@
       pointer-events: none;
       background: repeating-linear-gradient(
         -45deg,
-        rgba(148, 156, 168, 0.22),
-        rgba(148, 156, 168, 0.22) 6px,
-        rgba(253, 246, 236, 0.35) 6px,
-        rgba(253, 246, 236, 0.35) 12px
+        rgba(130, 150, 178, 0.26),
+        rgba(130, 150, 178, 0.26) 6px,
+        rgba(7, 13, 26, 0.42) 6px,
+        rgba(7, 13, 26, 0.42) 12px
       );
     }
     .node-card.event-ended {
-      opacity: 0.84;
-      border-color: #cbd2dc;
-      border-left-color: #9aa3b2;
+      opacity: 0.78;
+      border-color: #3a4f6b;
+      border-left-color: #6b7f99;
     }
 
-    .node-title { font-size: 14.5px; font-weight: 800; margin: 0 0 4px; line-height: 1.25; color: #3f342a; }
+    .node-title { font-size: 14.5px; font-weight: 800; margin: 0 0 4px; line-height: 1.25; color: #f1fbff; }
     .node-source {
       font-size: 11.5px;
       color: var(--muted);
@@ -471,18 +491,19 @@
       font-weight: 700;
       padding: 2px 8px;
       border-radius: 999px;
-      background: var(--badge-bg, #eaf4ed);
-      color: var(--badge-text, #3f342a);
+      background: var(--badge-bg, rgba(0, 229, 255, 0.16));
+      color: var(--badge-text, #d9f8ff);
+      border: 1px solid rgba(255, 255, 255, 0.12);
     }
-    .badge.event { background: #fdf0d8; color: #9a6b2f; }
-    .badge.event-ended { background: #e8ecf1; color: #647082; }
+    .badge.event { background: rgba(255, 196, 87, 0.18); color: #ffd986; border-color: rgba(255, 196, 87, 0.35); }
+    .badge.event-ended { background: rgba(120, 140, 168, 0.22); color: #b7c6d9; border-color: rgba(120, 140, 168, 0.35); }
 
     /* Popup Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(74, 63, 53, 0.34);
-      backdrop-filter: blur(3px);
+      background: rgba(2, 6, 16, 0.72);
+      backdrop-filter: blur(4px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -496,21 +517,21 @@
       max-height: 90vh;
       display: flex;
       flex-direction: column;
-      background: var(--surface);
+      background: #0d182e;
       border-radius: 20px;
-      border: 2px solid var(--border);
-      box-shadow: 0 24px 48px rgba(74, 63, 53, 0.22);
+      border: 1.5px solid rgba(34, 243, 255, 0.45);
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.7), 0 0 26px rgba(0, 229, 255, 0.18);
       overflow: hidden;
     }
     .modal-header {
       padding: 14px 18px;
       border-bottom: 1.5px solid var(--border);
-      background: linear-gradient(180deg, #fffdf8 0%, #f8efe1 100%);
+      background: linear-gradient(180deg, #132444 0%, #0d182e 100%);
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
-    .modal-header h3 { margin: 0; font-size: 16px; color: #3f342a; font-weight: 800; }
+    .modal-header h3 { margin: 0; font-size: 16px; color: #f0fbff; font-weight: 800; }
     .modal-body {
       padding: 16px 18px;
       display: flex;
@@ -524,7 +545,7 @@
       gap: 4px;
       font-size: 12px;
       font-weight: 700;
-      color: #5c4e41;
+      color: #a9c7e6;
     }
     .checkbox-label {
       flex-direction: row;
@@ -532,6 +553,7 @@
       gap: 8px;
       font-size: 13px;
       font-weight: 700;
+      color: var(--text);
       cursor: pointer;
     }
     .checkbox-label input[type="checkbox"] {
@@ -547,23 +569,23 @@
       border-radius: 10px;
       font-size: 13px;
       font-family: inherit;
-      background: #fffdf8;
+      background: #081020;
       color: var(--text);
     }
     input:focus, select:focus {
       outline: none;
       border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(125, 168, 140, 0.22);
+      box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.2);
     }
     input:disabled {
-      background: var(--surface-warm);
-      color: #a89d91;
+      background: #101b30;
+      color: #5b7391;
       cursor: not-allowed;
     }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .choice-bar, .event-box {
-      background: var(--surface-warm);
-      border: 1.5px dashed var(--wood);
+      background: #091224;
+      border: 1.5px dashed rgba(34, 243, 255, 0.35);
       border-radius: 14px;
       padding: 11px;
       display: flex;
@@ -575,7 +597,7 @@
       font-weight: 800;
       color: var(--wood-dark);
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.06em;
     }
     .modal-footer {
       padding: 12px 18px;
@@ -583,7 +605,7 @@
       display: flex;
       justify-content: flex-end;
       gap: 8px;
-      background: #faf3e8;
+      background: #091120;
     }
   </style>
 </head>
@@ -592,8 +614,8 @@
     <div class="title-group">
       <div class="home-badge">🏡</div>
       <div>
-        <h1>Aniimo — Cozy RV Home Tree</h1>
-        <p>Your warm recipe &amp; garden connection board • auto event tracker</p>
+        <h1>Aniimo — Midnight RV Home Tree</h1>
+        <p>Midnight blue &amp; neon cyan board • auto event tracker</p>
       </div>
     </div>
     <div class="toolbar">
@@ -636,8 +658,8 @@
     <div class="workspace">
       <div class="canvas-bar">
         <div class="legend">
-          <span class="legend-item"><span class="legend-swatch" style="background:#7eb391;"></span>Root tree</span>
-          <span class="legend-item"><span class="legend-swatch" style="background:#b79fd6;"></span>Merged color</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#22f3ff;"></span>Root tree</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#c084fc;"></span>Merged color</span>
           <span class="legend-item"><span class="legend-ring"></span>Crossing lines</span>
           <span class="legend-item"><span class="legend-stripe"></span>Event ended</span>
         </div>
@@ -656,9 +678,9 @@
             <div id="columns" class="columns"></div>
             <div id="emptyCanvas" class="empty-canvas" style="display:none;">
               <div class="empty-card">
-                <div class="emoji">🌱🏡</div>
+                <div class="emoji">🌱🌌</div>
                 <h3>Welcome Home!</h3>
-                <p>Click the sage-green <strong>+</strong> button in your pantry to plant your first seed or recipe—or click <strong>Load Sample</strong> to preview.</p>
+                <p>Click the neon <strong>+</strong> button in your pantry to plant your first seed or recipe—or click <strong>Load Sample</strong> to preview.</p>
               </div>
             </div>
           </div>
@@ -758,14 +780,14 @@
     };
 
     const TREE_PALETTE = [
-      "#7eb391", // cozy sage
-      "#7ca1c9", // soft sky
-      "#e6b67c", // honey wheat
-      "#b79fd6", // soft lavender
-      "#79b9b4", // misty mint
-      "#df9ab0", // berry milk
-      "#e6a787", // warm peach
-      "#96aad9"  // periwinkle
+      "#22f3ff", // neon cyan
+      "#34d399", // electric mint
+      "#c084fc", // neon orchid
+      "#38bdf8", // bright sky
+      "#fb7185", // coral neon
+      "#fbbf24", // warm gold
+      "#60a5fa", // cobalt glow
+      "#e879f9"  // magenta pulse
     ];
 
     const SAMPLE_ITEMS = [
@@ -887,7 +909,7 @@
 
     function mixHexColors(hexes) {
       const unique = [...new Set(hexes.filter(Boolean))];
-      if (!unique.length) return "#7ca1c9";
+      if (!unique.length) return "#22f3ff";
       if (unique.length === 1) return unique[0];
       let r = 0, g = 0, b = 0;
       for (const h of unique) {
@@ -965,10 +987,11 @@
     function applyCardColor(el, hex) {
       const { r, g, b } = hexToRgb(hex);
       el.style.setProperty("--card-color", hex);
-      el.style.setProperty("--card-strip", `rgba(${r}, ${g}, ${b}, 0.38)`);
-      el.style.setProperty("--card-border", `rgba(${r}, ${g}, ${b}, 0.4)`);
-      el.style.setProperty("--badge-bg", `rgba(${r}, ${g}, ${b}, 0.22)`);
-      el.style.setProperty("--badge-text", "#3f342a");
+      el.style.setProperty("--card-strip", `rgba(${r}, ${g}, ${b}, 0.45)`);
+      el.style.setProperty("--card-border", `rgba(${r}, ${g}, ${b}, 0.48)`);
+      el.style.setProperty("--card-glow", `rgba(${r}, ${g}, ${b}, 0.28)`);
+      el.style.setProperty("--badge-bg", `rgba(${r}, ${g}, ${b}, 0.2)`);
+      el.style.setProperty("--badge-text", "#f0fbff");
     }
 
     function renderSidebar(colorMap) {
@@ -986,7 +1009,7 @@
         empty.className = "empty-sidebar";
         empty.innerHTML = items.length
           ? "No items match this filter."
-          : "Your pantry is empty.<br>Tap the green <strong>+</strong> to add a seed or recipe!";
+          : "Your pantry is empty.<br>Tap the neon <strong>+</strong> to add a seed or recipe!";
         list.appendChild(empty);
       } else {
         for (const item of filtered) {
@@ -1002,7 +1025,9 @@
 
           const dot = document.createElement("span");
           dot.className = "color-dot";
-          dot.style.background = ended ? "#b4bcc8" : (colorMap.get(item.id) || "#7ca1c9");
+          const dotColor = ended ? "#6b7f99" : (colorMap.get(item.id) || "#22f3ff");
+          dot.style.background = dotColor;
+          dot.style.color = dotColor;
 
           const textWrap = document.createElement("span");
           textWrap.className = "list-item-text";
@@ -1069,7 +1094,7 @@
             + (ended ? " event-ended" : "")
             + (focusSet && !focusSet.has(item.id) ? " dimmed" : "")
             + (focusSet && focusSet.has(item.id) && item.id !== hoveredId ? " focus-link" : "");
-          applyCardColor(card, colorMap.get(item.id) || "#7ca1c9");
+          applyCardColor(card, colorMap.get(item.id) || "#22f3ff");
 
           if (ended && item.eventEndDate) {
             card.title = `Event ended on ${item.eventEndDate}`;
@@ -1226,7 +1251,7 @@
             segs.push([pts[i], pts[i + 1]]);
           }
 
-          const wireColor = isEventOver(item) ? "#9aa3b2" : (colorMap.get(item.id) || colorMap.get(fromId) || "#a69580");
+          const wireColor = isEventOver(item) ? "#6b7f99" : (colorMap.get(item.id) || colorMap.get(fromId) || "#22f3ff");
           const isFocused = !hoveredId || hoveredId === item.id || hoveredId === fromId;
           edges.push({ fromId, toId: item.id, wireColor, isFocused, pts, segs });
           edgeIdx++;
@@ -1235,13 +1260,13 @@
 
       for (const edge of edges) {
         const d = edge.pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
-        const opacity = edge.isFocused ? "1" : "0.18";
+        const opacity = edge.isFocused ? "1" : "0.16";
 
         const halo = document.createElementNS("http://www.w3.org/2000/svg", "path");
         halo.setAttribute("d", d);
         halo.setAttribute("fill", "none");
-        halo.setAttribute("stroke", "#fffdf8");
-        halo.setAttribute("stroke-width", "5.2");
+        halo.setAttribute("stroke", "#070d1a");
+        halo.setAttribute("stroke-width", "5.5");
         halo.setAttribute("stroke-linejoin", "round");
         halo.setAttribute("stroke-linecap", "round");
         halo.setAttribute("opacity", opacity);
@@ -1285,9 +1310,9 @@
                 ring.setAttribute("cx", pt.x);
                 ring.setAttribute("cy", pt.y);
                 ring.setAttribute("r", "5.5");
-                ring.setAttribute("fill", "#fffdf8");
+                ring.setAttribute("fill", "#070d1a");
                 ring.setAttribute("stroke", "var(--cross)");
-                ring.setAttribute("stroke-width", "2.4");
+                ring.setAttribute("stroke-width", "2.5");
                 svg.appendChild(ring);
               }
             }
@@ -1505,21 +1530,21 @@
         const y = el.offsetTop;
         const cw = el.offsetWidth;
         const ch = el.offsetHeight;
-        const col = colorMap.get(id) || "#7ca1c9";
+        const col = colorMap.get(id) || "#22f3ff";
         const ended = item && isEventOver(item);
         return `
           <g transform="translate(${x},${y})">
-            <rect width="${cw}" height="${ch}" rx="16" fill="#fffdf8" stroke="${ended ? "#cbd2dc" : col}" stroke-width="1.5"/>
-            <rect width="6" height="${ch}" rx="3" fill="${ended ? "#9aa3b2" : col}"/>
-            <text x="16" y="29" font-family="sans-serif" font-size="13.5" font-weight="700" fill="#3f342a">${escapeXml(item?.title || "")}</text>
-            <text x="16" y="48" font-family="sans-serif" font-size="11" fill="#8b7b6b">${escapeXml(item?.source || "")}</text>
-            ${ended ? `<line x1="0" y1="${ch}" x2="${cw}" y2="0" stroke="rgba(148,156,168,0.45)" stroke-width="8"/>` : ""}
+            <rect width="${cw}" height="${ch}" rx="16" fill="#0d182e" stroke="${ended ? "#3a4f6b" : col}" stroke-width="1.5"/>
+            <rect width="6" height="${ch}" rx="3" fill="${ended ? "#6b7f99" : col}"/>
+            <text x="16" y="29" font-family="sans-serif" font-size="13.5" font-weight="700" fill="#f1fbff">${escapeXml(item?.title || "")}</text>
+            <text x="16" y="48" font-family="sans-serif" font-size="11" fill="#86a4c4">${escapeXml(item?.source || "")}</text>
+            ${ended ? `<line x1="0" y1="${ch}" x2="${cw}" y2="0" stroke="rgba(130,150,178,0.45)" stroke-width="8"/>` : ""}
           </g>
         `;
       }).join("");
 
       return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
-        <rect width="${w}" height="${h}" fill="#fdf6ec"/>
+        <rect width="${w}" height="${h}" fill="#070d1a"/>
         ${cards}
         ${svg.innerHTML}
       </svg>`;
