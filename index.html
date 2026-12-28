@@ -1195,7 +1195,7 @@
       for (const edge of edges) {
         const opacity = edge.isFocused ? "1" : "0.18";
 
-        if (edge.isSnapped) {
+     if (edge.isSnapped) {
           const pStart = edge.pts[0];
           const pMid1 = edge.pts[1];
           const pMid2 = edge.pts[2];
@@ -1214,36 +1214,9 @@
             stub.setAttribute("opacity", opacity);
             svg.appendChild(stub);
           });
-
-          const snapX = (pMid1.x + pMid2.x) * 0.5;
-          const snapY = (pMid1.y + pMid2.y) * 0.5;
-
-          const halo = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-          halo.setAttribute("cx", snapX);
-          halo.setAttribute("cy", snapY);
-          halo.setAttribute("r", "9");
-          halo.setAttribute("fill", "#070d1a");
-          halo.setAttribute("stroke", "var(--broken)");
-          halo.setAttribute("stroke-width", "2");
-          halo.setAttribute("opacity", opacity);
-          svg.appendChild(halo);
-
-          const x1 = document.createElementNS("http://www.w3.org/2000/svg", "line");
-          x1.setAttribute("x1", snapX - 4); x1.setAttribute("y1", snapY - 4);
-          x1.setAttribute("x2", snapX + 4); x1.setAttribute("y2", snapY + 4);
-          x1.setAttribute("stroke", "var(--broken)"); x1.setAttribute("stroke-width", "2.2");
-          x1.setAttribute("opacity", opacity);
-          svg.appendChild(x1);
-
-          const x2 = document.createElementNS("http://www.w3.org/2000/svg", "line");
-          x2.setAttribute("x1", snapX + 4); x2.setAttribute("y1", snapY - 4);
-          x2.setAttribute("x2", snapX - 4); x2.setAttribute("y2", snapY + 4);
-          x2.setAttribute("stroke", "var(--broken)"); x2.setAttribute("stroke-width", "2.2");
-          x2.setAttribute("opacity", opacity);
-          svg.appendChild(x2);
           continue;
         }
-
+         
         const d = edge.pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
 
         const halo = document.createElementNS("http://www.w3.org/2000/svg", "path");
