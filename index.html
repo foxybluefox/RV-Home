@@ -547,6 +547,7 @@
           <span class="legend-item"><span class="legend-swatch" style="background:#22f3ff;"></span>Root tree</span>
           <span class="legend-item"><span class="legend-swatch" style="background:#c084fc;"></span>Merged color</span>
           <span class="legend-item"><span class="legend-ring"></span>Crossing lines</span>
+          <span class="legend-item"><span class="legend-ring" style="border-color:#22f3ff;box-shadow:0 0 6px rgba(34,243,255,0.5);"></span>Split trunk</span>
           <span class="legend-item"><span class="legend-snap"></span>Snapped link</span>
           <span class="legend-item"><span class="legend-stripe"></span>Event ended</span>
         </div>
@@ -960,7 +961,7 @@
       document.getElementById("btnDelete").disabled = !selectedId;
     }
 
-  function renderColumns(colorMap) {
+    function renderColumns(colorMap) {
       const colsEl = document.getElementById("columns");
       const emptyEl = document.getElementById("emptyCanvas");
       colsEl.className = "columns" + (layout === "td" ? " layout-td" : "");
@@ -1027,6 +1028,57 @@
             return items.findIndex(x => x.id === a.id) - items.findIndex(x => x.id === b.id);
           });
           colItems.forEach((item, idx) => posIndex.set(item.id, idx));
+        }
+      }
+
+      // Adjacent-swap pass to eliminate unnecessary crossings between neighboring columns
+      function countPairCrossings(colA, colB) {
+        const indexB = new Map(colB.map((it, idx) => [it.id, idx]));
+        const pairs = [];
+        colA.forEach((a, i) => {
+          (childrenByParent.get(a.id) || []).forEach(tid => {
+            if (indexB.has(tid)) pairs.push([i, indexB.get(tid)]);
+          });
+        });
+        let crossings = 0;
+        for (let m = 0; m < pairs.length; m++) {
+          for (let n = m + 1; n < pairs.length; n++) {
+            const [a1, b1] = pairs[m];
+            const [a2, b2] = pairs[n];
+            if ((a1 - a2) * (b1 - b2) < 0) crossings++;
+          }
+        }
+        return crossings;
+      }
+
+      for (let sweep = 0; sweep < 3; sweep++) {
+        for (let di = 0; di < sortedDepths.length; di++) {
+          const d = sortedDepths[di];
+          const colItems = grouped.get(d);
+          const prevCol = di > 0 ? grouped.get(sortedDepths[di - 1]) : null;
+          const nextCol = di < sortedDepths.length - 1 ? grouped.get(sortedDepths[di + 1]) : null;
+
+          let improved = true;
+          while (improved) {
+            improved = false;
+            for (let i = 0; i < colItems.length - 1; i++) {
+              const before =
+                (prevCol ? countPairCrossings(prevCol, colItems) : 0) +
+                (nextCol ? countPairCrossings(colItems, nextCol) : 0);
+
+              [colItems[i], colItems[i + 1]] = [colItems[i + 1], colItems[i]];
+
+              const after =
+                (prevCol ? countPairCrossings(prevCol, colItems) : 0) +
+                (nextCol ? countPairCrossings(colItems, nextCol) : 0);
+
+              if (after < before) {
+                improved = true;
+              } else {
+                [colItems[i], colItems[i + 1]] = [colItems[i + 1], colItems[i]];
+              }
+            }
+          }
         }
       }
 
@@ -1114,6 +1166,7 @@
         colsEl.appendChild(col);
       }
     }
+
     function segmentsIntersect(a, b, c, d) {
       function ccw(p1, p2, p3) { return (p3.y - p1.y) * (p2.x - p1.x) > (p2.y - p1.y) * (p3.x - p1.x); }
       return (ccw(a, c, d) !== ccw(b, c, d)) && (ccw(a, b, c) !== ccw(a, b, d));
@@ -1149,9 +1202,7 @@
       const cardMap = new Map();
       stage.querySelectorAll(".node-card").forEach(el => cardMap.set(el.dataset.id, el.getBoundingClientRect()));
 
-      const edges = [];
-      let edgeIdx = 0;
-
+      const outgoingByParent = new Map();
       for (const item of items) {
         if (!item.inputIds?.length) continue;
         const toRect = cardMap.get(item.id);
@@ -1160,49 +1211,144 @@
         for (const fromId of item.inputIds) {
           const fromRect = cardMap.get(fromId);
           if (!fromRect) continue;
+          if (!outgoingByParent.has(fromId)) outgoingByParent.set(fromId, []);
+          outgoingByParent.get(fromId).push({ fromId, toId: item.id, fromRect, toRect, toItem: item });
+        }
+      }
 
-          const fromItem = byId.get(fromId);
-          const isSnapped = isEventOver(fromItem) !== isEventOver(item);
+      const rawEdges = [];
+      outgoingByParent.forEach((group, fromId) => {
+        const fromItem = byId.get(fromId);
+        const fromRect = group[0].fromRect;
+        const parentColor = isEventOver(fromItem) ? "#6b7f99" : (colorMap.get(fromId) || "#22f3ff");
 
-          const laneOffset = ((edgeIdx % 5) - 2) * 6;
+        const activeGroup = group.filter(g => !isEventOver(fromItem) && !isEventOver(g.toItem));
+        const hasBusSplit = activeGroup.length >= 2;
+
+        let busCoord = null;
+        let portStart = null;
+        if (hasBusSplit) {
+          if (layout === "lr") {
+            const x1 = (fromRect.right - stageRect.left) / zoom;
+            const y1 = (fromRect.top + fromRect.height / 2 - stageRect.top) / zoom;
+            const minX2 = Math.min(...activeGroup.map(g => (g.toRect.left - stageRect.left) / zoom));
+            busCoord = x1 + Math.max(24, (minX2 - x1) * 0.34);
+            portStart = { x: x1, y: y1 };
+          } else {
+            const x1 = (fromRect.left + fromRect.width / 2 - stageRect.left) / zoom;
+            const y1 = (fromRect.bottom - stageRect.top) / zoom;
+            const minY2 = Math.min(...activeGroup.map(g => (g.toRect.top - stageRect.top) / zoom));
+            busCoord = y1 + Math.max(22, (minY2 - y1) * 0.34);
+            portStart = { x: x1, y: y1 };
+          }
+        }
+
+        group.forEach((g, idx) => {
+          const isSnapped = isEventOver(fromItem) !== isEventOver(g.toItem);
+          const span = layout === "lr"
+            ? Math.abs((g.toRect.top + g.toRect.height / 2) - (fromRect.top + fromRect.height / 2))
+            : Math.abs((g.toRect.left + g.toRect.width / 2) - (fromRect.left + fromRect.width / 2));
+
           let pts;
           if (layout === "lr") {
             const x1 = (fromRect.right - stageRect.left) / zoom;
-            const y1 = (fromRect.top + fromRect.height / 2 - stageRect.top) / zoom + laneOffset * 0.5;
-            const x2 = (toRect.left - stageRect.left) / zoom;
-            const y2 = (toRect.top + toRect.height / 2 - stageRect.top) / zoom + laneOffset * 0.5;
-            const midX = (x1 + x2) / 2 + laneOffset * 2.6;
-            pts = [{ x: x1, y: y1 }, { x: midX, y: y1 }, { x: midX, y: y2 }, { x: x2, y: y2 }];
+            const y1 = (fromRect.top + fromRect.height / 2 - stageRect.top) / zoom;
+            const x2 = (g.toRect.left - stageRect.left) / zoom;
+            const y2 = (g.toRect.top + g.toRect.height / 2 - stageRect.top) / zoom;
+            const splitX = (!isSnapped && hasBusSplit) ? busCoord : (x1 + x2) * 0.5;
+            pts = [{ x: x1, y: y1 }, { x: splitX, y: y1 }, { x: splitX, y: y2 }, { x: x2, y: y2 }];
           } else {
-            const x1 = (fromRect.left + fromRect.width / 2 - stageRect.left) / zoom + laneOffset * 0.5;
+            const x1 = (fromRect.left + fromRect.width / 2 - stageRect.left) / zoom;
             const y1 = (fromRect.bottom - stageRect.top) / zoom;
-            const x2 = (toRect.left + toRect.width / 2 - stageRect.left) / zoom + laneOffset * 0.5;
-            const y2 = (toRect.top - stageRect.top) / zoom;
-            const midY = (y1 + y2) / 2 + laneOffset * 2.6;
-            pts = [{ x: x1, y: y1 }, { x: x1, y: midY }, { x: x2, y: midY }, { x: x2, y: y2 }];
+            const x2 = (g.toRect.left + g.toRect.width / 2 - stageRect.left) / zoom;
+            const y2 = (g.toRect.top - stageRect.top) / zoom;
+            const splitY = (!isSnapped && hasBusSplit) ? busCoord : (y1 + y2) * 0.5;
+            pts = [{ x: x1, y: y1 }, { x: x1, y: splitY }, { x: x2, y: splitY }, { x: x2, y: y2 }];
           }
 
           const segs = [];
           for (let i = 0; i < pts.length - 1; i++) segs.push([pts[i], pts[i + 1]]);
 
-          const wireColor = isEventOver(item) ? "#6b7f99" : (colorMap.get(item.id) || colorMap.get(fromId) || "#22f3ff");
-          const isFocused = !hoveredId || hoveredId === item.id || hoveredId === fromId;
-          edges.push({ fromId, toId: item.id, wireColor, isFocused, isSnapped, pts, segs });
-          edgeIdx++;
-        }
-      }
+          const wireColor = isEventOver(g.toItem) ? "#6b7f99" : (colorMap.get(g.toId) || parentColor);
+          const isFocused = !hoveredId || hoveredId === g.toId || hoveredId === fromId;
+          rawEdges.push({
+            fromId,
+            toId: g.toId,
+            wireColor,
+            isFocused,
+            isSnapped,
+            isBusBranch: !isSnapped && hasBusSplit,
+            span,
+            order: idx,
+            pts,
+            segs
+          });
+        });
 
-      for (const edge of edges) {
+        // Draw single shared trunk + glowing split dot for active multi-output parents
+        if (hasBusSplit && portStart) {
+          const isFocused = !hoveredId || hoveredId === fromId || activeGroup.some(g => hoveredId === g.toId);
+          const opacity = isFocused ? "1" : "0.18";
+          const trunkD = layout === "lr"
+            ? `M ${portStart.x} ${portStart.y} L ${busCoord} ${portStart.y}`
+            : `M ${portStart.x} ${portStart.y} L ${portStart.x} ${busCoord}`;
+
+          const halo = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          halo.setAttribute("d", trunkD);
+          halo.setAttribute("fill", "none");
+          halo.setAttribute("stroke", "#070d1a");
+          halo.setAttribute("stroke-width", "5.5");
+          halo.setAttribute("stroke-linecap", "round");
+          halo.setAttribute("opacity", opacity);
+          svg.appendChild(halo);
+
+          const trunk = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          trunk.setAttribute("d", trunkD);
+          trunk.setAttribute("fill", "none");
+          trunk.setAttribute("stroke", parentColor);
+          trunk.setAttribute("stroke-width", isFocused && hoveredId ? "3.2" : "2.6");
+          trunk.setAttribute("stroke-linecap", "round");
+          trunk.setAttribute("opacity", opacity);
+          svg.appendChild(trunk);
+
+          const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          dot.setAttribute("cx", layout === "lr" ? busCoord : portStart.x);
+          dot.setAttribute("cy", layout === "lr" ? portStart.y : busCoord);
+          dot.setAttribute("r", "4.5");
+          dot.setAttribute("fill", "#070d1a");
+          dot.setAttribute("stroke", parentColor);
+          dot.setAttribute("stroke-width", "2.4");
+          dot.setAttribute("opacity", opacity);
+          svg.appendChild(dot);
+        }
+      });
+
+      // Spread non-bus lanes slightly by span so neighboring vertical risers don't collide
+      const nonBus = rawEdges.filter(e => !e.isSnapped && !e.isBusBranch).sort((a, b) => a.span - b.span);
+      nonBus.forEach((edge, i) => {
+        const offset = ((i % 5) - 2) * 5;
+        if (layout === "lr") {
+          edge.pts[1].x += offset;
+          edge.pts[2].x += offset;
+        } else {
+          edge.pts[1].y += offset;
+          edge.pts[2].y += offset;
+        }
+        edge.segs = [];
+        for (let s = 0; s < edge.pts.length - 1; s++) edge.segs.push([edge.pts[s], edge.pts[s + 1]]);
+      });
+
+      for (const edge of rawEdges) {
         const opacity = edge.isFocused ? "1" : "0.18";
 
-     if (edge.isSnapped) {
+        if (edge.isSnapped) {
           const pStart = edge.pts[0];
           const pMid1 = edge.pts[1];
           const pMid2 = edge.pts[2];
           const pEnd = edge.pts[3];
 
-          const stubA = `M ${pStart.x} ${pStart.y} L ${(pStart.x + pMid1.x) * 0.5} ${(pStart.y + pMid1.y) * 0.5}`;
-          const stubB = `M ${(pMid2.x + pEnd.x) * 0.5} ${(pMid2.y + pEnd.y) * 0.5} L ${pEnd.x} ${pEnd.y}`;
+          const stubA = `M ${pStart.x} ${pStart.y} L ${(pStart.x + pMid1.x) * 0.35} ${(pStart.y + pMid1.y) * 0.35}`;
+          const stubB = `M ${pMid2.x + (pEnd.x - pMid2.x) * 0.65} ${pMid2.y + (pEnd.y - pMid2.y) * 0.65} L ${pEnd.x} ${pEnd.y}`;
 
           [stubA, stubB].forEach(d => {
             const stub = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -1216,8 +1362,9 @@
           });
           continue;
         }
-         
-        const d = edge.pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
+
+        const branchPts = edge.isBusBranch ? edge.pts.slice(1) : edge.pts;
+        const d = branchPts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
 
         const halo = document.createElementNS("http://www.w3.org/2000/svg", "path");
         halo.setAttribute("d", d);
@@ -1254,12 +1401,12 @@
         svg.appendChild(arrow);
       }
 
-      for (let i = 0; i < edges.length; i++) {
-        for (let j = i + 1; j < edges.length; j++) {
-          if (edges[i].isSnapped || edges[j].isSnapped) continue;
-          if (shareRelation(edges[i], edges[j])) continue;
-          for (const [a, b] of edges[i].segs) {
-            for (const [c, d] of edges[j].segs) {
+      for (let i = 0; i < rawEdges.length; i++) {
+        for (let j = i + 1; j < rawEdges.length; j++) {
+          if (rawEdges[i].isSnapped || rawEdges[j].isSnapped) continue;
+          if (shareRelation(rawEdges[i], rawEdges[j])) continue;
+          for (const [a, b] of rawEdges[i].segs) {
+            for (const [c, d] of rawEdges[j].segs) {
               if (segmentsIntersect(a, b, c, d)) {
                 const pt = lineIntersection(a, b, c, d);
                 if (!pt) continue;
