@@ -1162,7 +1162,7 @@
           if (!fromRect) continue;
 
           const fromItem = byId.get(fromId);
-          const isSnapped = (isEventOver(fromItem) !== isEventOver(item)) || (isEventOver(fromItem) && isEventOver(item));
+          const isSnapped = isEventOver(fromItem) !== isEventOver(item);
 
           const laneOffset = ((edgeIdx % 5) - 2) * 6;
           let pts;
